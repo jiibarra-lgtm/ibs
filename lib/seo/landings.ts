@@ -292,6 +292,57 @@ export const landings: Landing[] = [
     ],
     keywords: ["distribuidora de limpieza caba", "distribuidora de productos de limpieza zona sur", "productos de limpieza zona oeste", "mayorista de limpieza gba", "distribuidora de limpieza parque avellaneda"],
   },
+
+  {
+    slug: "insumos-de-limpieza-para-hoteles",
+    title: "Insumos de limpieza para hoteles por mayor",
+    description: "Papeles, amenities de higiene, químicos y carros de hotelería por mayor para hoteles y hostels. Fabricantes y distribuidores, entrega 24–48 hs en CABA y GBA.",
+    h1: "Insumos de limpieza para hoteles y hostels",
+    eyebrow: "Hotelería",
+    respuesta: "Abastecemos hoteles, hostels y apart con papel higiénico, toallas para manos, jabón, alcohol en gel, químicos de limpieza, bolsas y carros de hotelería por mayor. Somos fabricantes y distribuidores, entregamos con reparto propio en 24 a 48 horas hábiles en CABA y GBA y facturamos A y B.",
+    secciones: [
+      { h2: "Qué necesita la limpieza de un hotel", items: ["Habitaciones: papel higiénico, bolsas para cestos, limpiador multiuso y limpiavidrios.", "Baños de áreas comunes: toallas intercaladas o en rollo, jabón líquido y alcohol en gel con dispenser.", "Pisos y pasillos: lavandina concentrada, limpiador desodorante, trapos y escobillones.", "Personal de pisos: carro de hotelería con bolsas, carro prensamopas y guantes."] },
+      { h2: "Carros de hotelería", p: "El carro de hotel con bandejas y bolsas ordena la reposición de cada piso y ahorra viajes al office. Lo combinamos con el carro prensamopas para pisos y el cono de piso mojado para áreas de paso." },
+      { h2: "Compra mensual sin sorpresas", p: "Con el pedido programado recibís lo mismo cada 15 días, cada mes o cada 2 meses, y los descuentos por cantidad se aplican solos." },
+      COMO_TRABAJAMOS,
+    ],
+    productos: ["carro-hotel-3-bandejas-2-bolsas", "papel-higienico-jumbo", "toallas-intercaladas", "dispenser-jabon-inox", "alcohol-en-gel-5-litros", "lavandina-concentrada", "limpiavidrios", "bolsa-de-residuos-negra-consorcio"],
+    categorias: ["carros-de-limpieza", "papeles", "higiene", "limpieza"],
+    kits: [],
+    guias: ["toallas-intercaladas-rollo-o-bobina", "papel-higienico-jumbo-vs-rollo-comun", "por-que-nunca-hay-que-mezclar-productos-de-limpieza"],
+    relacionadas: ["insumos-de-limpieza-para-empresas", "dispensers-en-comodato", "productos-de-limpieza-por-mayor"],
+    faqs: [
+      { q: "¿Tienen carros de hotelería?", a: "Sí, carro de hotel con 3 bandejas y 2 bolsas, además de carros prensamopas y multiservicio." },
+      { q: "¿Entregan en hoteles de CABA?", a: "Sí, con reparto propio en 24 a 48 horas hábiles en CABA y GBA, con factura A o B." },
+      { q: "¿Instalan dispensers en los baños del hotel?", a: "Para clientes con consumo regular ofrecemos dispensers en comodato comprando los insumos compatibles." },
+    ],
+    keywords: ["insumos de limpieza para hoteles", "carro de hotelería", "proveedor de limpieza hotel"],
+  },
+  {
+    slug: "insumos-de-limpieza-para-organismos-publicos",
+    title: "Proveedor de limpieza para organismos públicos",
+    description: "Proveedor de insumos de limpieza e higiene para organismos públicos: BAC, Convenios Marco y COMPR.AR. Fabricantes y distribuidores, factura A y entregas programadas.",
+    h1: "Proveedor de limpieza e higiene para organismos públicos",
+    eyebrow: "Compras públicas",
+    respuesta: "Somos proveedores de insumos de limpieza e higiene institucional para organismos públicos y del Gobierno de la Ciudad de Buenos Aires. Participamos en compras públicas por Buenos Aires Compras (BAC), Convenios Marco y COMPR.AR, y entregamos con reparto propio en CABA y GBA.",
+    secciones: [
+      { h2: "Cómo trabajamos con organismos", items: ["Cotizamos según el pliego y las especificaciones técnicas de cada proceso.", "Entregas programadas por orden de compra, con remito y factura A.", "Productos de fabricación propia y de distribución en un mismo proveedor.", "Atención directa para consultas técnicas y de presentación."] },
+      { h2: "Qué abastecemos", p: "Papeles institucionales, higiene de manos, químicos de limpieza, bolsas de residuos (incluidas rojas para residuos patogénicos), bolsas de óbito de PVC, descartables, carros, cestos y dispensers." },
+      { h2: "Hospitales y centros de salud", p: "Para efectores de salud tenemos alcohol al 70% y en gel, guantes descartables, bolsas rojas y bolsas de óbito en medidas adulto, adulto obeso, pediátrica y neonatal." , link: { href: "/insumos-de-limpieza-para-hospitales", label: "Ver insumos para hospitales" } },
+      COMO_TRABAJAMOS,
+    ],
+    productos: ["toallas-intercaladas", "papel-higienico-jumbo", "alcohol-en-gel-5-litros", "alcohol-70-bidon", "lavandina-concentrada", "bolsa-de-residuos-roja-consorcio", "bolsa-de-obito-adulto-negra", "guantes-descartables-latex-x100"],
+    categorias: ["papeles", "higiene", "bolsas-de-residuos", "bolsas-de-obito"],
+    kits: [],
+    guias: ["cuanto-papel-higienico-necesita-una-institucion", "fabricante-o-distribuidor-de-limpieza"],
+    relacionadas: ["higiene-institucional", "insumos-de-limpieza-para-hospitales", "insumos-de-limpieza-para-escuelas"],
+    faqs: [
+      { q: "¿Participan en licitaciones públicas?", a: "Sí, participamos en compras públicas por Buenos Aires Compras (BAC), Convenios Marco y COMPR.AR." },
+      { q: "¿Facturan A a organismos públicos?", a: "Sí, emitimos factura A y entregamos con remito según la orden de compra." },
+      { q: "¿Hacen entregas programadas?", a: "Sí, coordinamos entregas parciales o programadas según la orden de compra." },
+    ],
+    keywords: ["proveedor del estado limpieza", "insumos de limpieza licitación", "proveedor gcba limpieza"],
+  },
 ];
 
 export const getLanding = (slug: string) => landings.find((l) => l.slug === slug) ?? null;

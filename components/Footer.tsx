@@ -12,6 +12,8 @@ const SOLUCIONES: [string, string][] = [
   ["insumos-de-limpieza-para-empresas", "Para empresas y oficinas"],
   ["proveedor-de-limpieza-para-consorcios", "Para consorcios"],
   ["insumos-de-limpieza-para-escuelas", "Para escuelas"],
+  ["insumos-de-limpieza-para-hoteles", "Para hoteles"],
+  ["insumos-de-limpieza-para-organismos-publicos", "Para organismos públicos"],
   ["distribuidora-de-limpieza-en-caba-y-gba", "Distribuidora en CABA y GBA"],
   ["zonas", "Zonas de entrega (48 barrios)"],
   ["zonas/productos-de-limpieza-por-mayor-en-parque-avellaneda", "Limpieza por mayor en Parque Avellaneda"],
@@ -47,18 +49,30 @@ export default async function Footer() {
               <li><Link href="/nuestra-fabrica">Nuestra fábrica</Link></li>
               <li><Link href="/marca-propia">Marca propia</Link></li>
               <li><Link href="/novedades">Novedades</Link></li>
-              <li><Link href="/programa-de-puntos">Programa de puntos</Link></li>
-              <li><Link href="/garantia-y-devoluciones">Garantía y devoluciones</Link></li>
-              <li><Link href="/kits">Kits por rubro</Link></li>
-              <li><Link href="/promos">Calendario de ofertas</Link></li>
-              <li><Link href="/carga-rapida">Carga rápida de pedidos</Link></li>
-              <li><Link href="/pedido-programado">Pedido programado</Link></li>
               <li><Link href="/guias">Guías</Link></li>
               <li><Link href="/#preguntas">Preguntas frecuentes</Link></li>
+            </ul>
+            <h4 style={{ marginTop: 22 }}>Herramientas</h4>
+            <ul>
               <li><Link href="/compatibilidad">Compatibilidad de dispensers</Link></li>
               <li><Link href="/herramientas/carteles">Generador de carteles</Link></li>
               <li><Link href="/herramientas/etiquetas">Etiquetas personalizadas</Link></li>
               <li><Link href="/catalogo">Catálogo para imprimir / PDF</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Compras</h4>
+            <ul>
+              <li><Link href="/compras-mayoristas">Compras mayoristas</Link></li>
+              <li><Link href="/formas-de-pago">Formas de pago</Link></li>
+              <li><Link href="/envios-y-entregas">Envíos y entregas</Link></li>
+              <li><Link href="/kits">Kits por rubro</Link></li>
+              <li><Link href="/promos">Calendario de ofertas</Link></li>
+              <li><Link href="/carga-rapida">Carga rápida de pedidos</Link></li>
+              <li><Link href="/pedido-programado">Pedido programado</Link></li>
+              <li><Link href="/programa-de-puntos">Programa de puntos</Link></li>
+              <li><Link href="/favoritos">Mis favoritos y pedidos</Link></li>
+              <li><Link href="/garantia-y-devoluciones">Garantía y devoluciones</Link></li>
             </ul>
           </div>
           <div>
@@ -74,7 +88,7 @@ export default async function Footer() {
         </div>
         <div className="footer-bottom">
           <span suppressHydrationWarning>© {new Date().getFullYear()} {site.name}. Todos los derechos reservados.</span>
-          <span><Link href="/privacidad">Privacidad</Link> · <Link href="/garantia-y-devoluciones#arrepentimiento">Botón de arrepentimiento</Link> · CABA · GBA · Provincia de Buenos Aires</span>
+          <span><Link href="/terminos-y-condiciones">Términos y condiciones</Link> · <Link href="/privacidad">Privacidad</Link> · <Link href="/garantia-y-devoluciones#arrepentimiento">Botón de arrepentimiento</Link> · <Link href="/defensa-del-consumidor">Defensa del consumidor</Link> · CUIT {site.cuit}</span>
         </div>
       </div>
     </footer>

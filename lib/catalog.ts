@@ -37,6 +37,8 @@ export type Producto = {
   disponibilidad?: "disponible" | "consultar" | "sin_stock";
   compatibles?: string[];
   alternativos?: string[];
+  pesoKg?: number;
+  dimensiones?: string;
 };
 
 export type Categoria = {
@@ -68,7 +70,7 @@ type FilaProducto = {
   imagen_url: string | null; visible: boolean | null; destacado: boolean | null; badge: string | null;
   fabricacion_propia: boolean | null; detalle: string | null; usos: string[] | null; orden: number | null;
   sku?: string | null; marca?: string | null; presentacion?: string | null; unidades_por_caja?: number | null; unidades_por_bulto?: number | null;
-  stock?: number | null; disponibilidad?: string | null; compatibles?: string[] | null; alternativos?: string[] | null;
+  stock?: number | null; disponibilidad?: string | null; compatibles?: string[] | null; alternativos?: string[] | null; peso_kg?: number | null; dimensiones?: string | null;
   producto_imagenes: { imagen_url: string; orden: number | null }[] | null;
 };
 
@@ -86,12 +88,13 @@ const aProducto = (f: FilaProducto): Producto => {
     ...(typeof f.stock === "number" ? { stock: f.stock } : {}),
     ...(f.disponibilidad && f.disponibilidad !== "disponible" ? { disponibilidad: f.disponibilidad as Producto["disponibilidad"] } : {}),
     ...(f.compatibles?.length ? { compatibles: f.compatibles } : {}), ...(f.alternativos?.length ? { alternativos: f.alternativos } : {}),
+    ...(f.peso_kg ? { pesoKg: Number(f.peso_kg) } : {}), ...(f.dimensiones ? { dimensiones: f.dimensiones } : {}),
   };
 };
 
 export async function getProductos(o: Opciones = {}): Promise<Producto[]> {
   const filtro = o.todos ? "" : "&visible=eq.true";
-  const filas = await sb<FilaProducto[]>(`productos?select=slug,nombre,descripcion,categoria,subcategoria,imagen_url,visible,destacado,badge,fabricacion_propia,detalle,usos,orden,sku,marca,presentacion,unidades_por_caja,unidades_por_bulto,stock,disponibilidad,compatibles,alternativos,producto_imagenes(imagen_url,orden)&slug=not.is.null${filtro}&order=orden.asc,id.asc`, o);
+  const filas = await sb<FilaProducto[]>(`productos?select=slug,nombre,descripcion,categoria,subcategoria,imagen_url,visible,destacado,badge,fabricacion_propia,detalle,usos,orden,sku,marca,presentacion,unidades_por_caja,unidades_por_bulto,stock,disponibilidad,compatibles,alternativos,peso_kg,dimensiones,producto_imagenes(imagen_url,orden)&slug=not.is.null${filtro}&order=orden.asc,id.asc`, o);
   if (filas && filas.length) return filas.map(aProducto);
   return productosData as Producto[];
 }

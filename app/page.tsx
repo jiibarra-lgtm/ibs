@@ -143,6 +143,33 @@ export default async function Home() {
       </section>
       )}
 
+      {/* SOLUCIONES POR TIPO DE CLIENTE */}
+      <section className="section section--white">
+        <div className="wrap">
+          <div className="head reveal">
+            <p className="eyebrow">Soluciones por rubro</p>
+            <h2 className="section-title">Lo que necesita cada institución</h2>
+          </div>
+          <div className="rubros">
+            {[
+              { href: "/insumos-de-limpieza-para-hospitales", t: "Hospitales y clínicas", d: "Alcohol, guantes, bolsas rojas y de óbito", ic: "M12 4v16M4 12h16" },
+              { href: "/insumos-de-limpieza-para-gastronomia", t: "Gastronomía", d: "Desengrasante, bobinas y guantes", ic: "M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10" },
+              { href: "/proveedor-de-limpieza-para-consorcios", t: "Consorcios", d: "Lavandina, bolsas y limpieza de palieres", ic: "M4 21V5l8-3 8 3v16M9 21v-5h6v5M9 9h.01M15 9h.01M9 13h.01M15 13h.01" },
+              { href: "/productos-de-limpieza-industrial", t: "Industrias", d: "Desengrasantes, guantes y carros", ic: "M3 21V10l6 4V10l6 4V6l6 4v11Z" },
+              { href: "/insumos-de-limpieza-para-empresas", t: "Oficinas y empresas", d: "Papeles, higiene de manos y comodato", ic: "M4 7h16v13H4zM9 7V4h6v3" },
+              { href: "/insumos-de-limpieza-para-hoteles", t: "Hoteles", d: "Carros de hotelería y amenities de higiene", ic: "M3 18v-6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6M3 18h18M3 21v-3m18 3v-3M7 9V6h4v3" },
+              { href: "/insumos-de-limpieza-para-escuelas", t: "Escuelas", d: "Papel jumbo, jabón y dispensers", ic: "m12 4 10 5-10 5L2 9zM6 11v5c3 2 9 2 12 0v-5" },
+              { href: "/insumos-de-limpieza-para-organismos-publicos", t: "Organismos públicos", d: "BAC, Convenios Marco y COMPR.AR", ic: "M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-6 10 6Z" },
+            ].map((r, i) => (
+              <Link key={r.href} href={r.href} className="rubro reveal" style={{ transitionDelay: `${i * 50}ms` }}>
+                <span className="rubro-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={r.ic} /></svg></span>
+                <b>{r.t}</b><small>{r.d}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* EN ACCIÓN: video */}
       <section className="ev">
         <div className="wrap ev-grid">

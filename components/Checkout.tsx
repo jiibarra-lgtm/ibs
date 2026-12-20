@@ -25,11 +25,21 @@ export default function Checkout() {
   const [err, setErr] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(false);
+  const [envio, setEnvio] = useState<{ estado: "" | "cargando" | "ok" | "no"; total?: number; motivo?: string }>({ estado: "" });
+  async function cotizarEnvio() {
+    setEnvio({ estado: "cargando" });
+    try {
+      const r = await fetch("/api/envio/cotizar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cp: e.cp, items: lines.filter((l) => !l.kit).map((l) => ({ slug: l.slug, cantidad: l.cantidad })), valor: totales.conPrecio ? totales.neto : 0 }) });
+      const j = await r.json();
+      setEnvio(j.disponible ? { estado: "ok", total: j.total } : { estado: "no", motivo: j.motivo });
+      track("cotizar_envio", { tipo: j.disponible ? "ok" : "no" });
+    } catch { setEnvio({ estado: "no", motivo: "No pudimos cotizar ahora. Te pasamos el costo antes de confirmar." }); }
+  }
 
   // recordar los datos del comprador en este dispositivo (para la próxima compra)
   useEffect(() => { try { const g = JSON.parse(localStorage.getItem(GUARDADO) || "null"); if (g?.d) setD((x) => ({ ...x, ...g.d })); if (g?.e) setE((x) => ({ ...x, ...g.e })); } catch {} setListo(true); }, []);
   useEffect(() => { if (listo) try { localStorage.setItem(GUARDADO, JSON.stringify({ d, e })); } catch {} }, [d, e, listo]);
-  useEffect(() => { track("solicitud_cotizacion", { tipo: "inicio_checkout" }); }, []);
+  useEffect(() => { track("inicio_checkout"); }, []);
 
   const idem = useMemo(() => {
     const firma = JSON.stringify(lines.map((l) => [l.slug, l.cantidad]));
@@ -65,13 +75,14 @@ export default function Checkout() {
     setEnviando(true); setErr("");
     try {
       const r = await crearPedido({
-        idem, pago_medio: pago, observaciones: obs.trim() || null, cupon: cupon?.code ?? null,
+        idem, pago_medio: pago,
+        observaciones: [obs.trim(), envio.estado === "ok" ? `Envío cotizado con Andreani en la web: ${fmt(envio.total!)} (CP ${e.cp})` : ""].filter(Boolean).join("\n") || null, cupon: cupon?.code ?? null,
         programado: programado.activo ? `${FRECUENCIAS[programado.frecuencia]} · ${MOMENTOS[programado.momento]}` : null,
         cliente: { ...d, provincia: undefined },
         entrega: { ...e, provincia: e.zona === "caba" ? "CABA" : e.zona === "otra" ? e.provincia : "Buenos Aires" },
         items: lines.filter((l) => !l.kit).map((l) => ({ slug: l.slug, cantidad: l.cantidad })),
       });
-      track("solicitud_cotizacion", { tipo: "pedido_enviado" });
+      track("pedido_enviado", { tipo: pago });
       try { sessionStorage.removeItem("ibarra-idem"); } catch {}
       clear();
       router.push(`/pedido/${r.token}`);
@@ -144,6 +155,16 @@ export default function Checkout() {
               <div className="field"><label htmlFor="co-cp">Código postal</label><input id="co-cp" inputMode="text" autoComplete="postal-code" value={e.cp} onChange={(x) => setE({ ...e, cp: x.target.value })} /></div>
             </div>
             {e.zona === "otra" && <div className="field"><label htmlFor="co-p">Provincia</label><input id="co-p" autoComplete="address-level1" value={e.provincia} onChange={(x) => setE({ ...e, provincia: x.target.value })} /></div>}
+            {(e.zona === "provincia" || e.zona === "otra") && (
+              <div className="co-ship">
+                <button type="button" className="btn btn-sm btn-outline" disabled={e.cp.replace(/\D/g, "").length !== 4 || envio.estado === "cargando"} onClick={cotizarEnvio}>
+                  {envio.estado === "cargando" ? "Cotizando…" : "Cotizar envío con Andreani"}
+                </button>
+                {e.cp.replace(/\D/g, "").length !== 4 && <small>Ingresá el código postal (4 números) para cotizar.</small>}
+                {envio.estado === "ok" && <p><b>Envío estimado por Andreani: {fmt(envio.total!)}</b> (IVA incluido). Te lo confirmamos con el pedido.</p>}
+                {envio.estado === "no" && <p>{envio.motivo}</p>}
+              </div>
+            )}
             <div className="field"><label htmlFor="co-h">Horario y aclaraciones para recibir (opcional)</label><input id="co-h" placeholder="Ej.: lunes a viernes de 9 a 13, preguntar por Marta" value={e.horario} onChange={(x) => setE({ ...e, horario: x.target.value })} /></div>
             <p className="co-info">
               {envioGratis.activo && (e.zona === "caba" || e.zona === "gba")

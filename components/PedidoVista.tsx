@@ -5,12 +5,16 @@ import { useEffect, useState } from "react";
 import { ESTADOS_PEDIDO, MEDIOS_PAGO, ZONAS_ENTREGA, verPedido, type Pedido } from "@/lib/pedidos";
 import { site, waLink } from "@/lib/site";
 import { fmt } from "./CartProvider";
+import { useObjetos, type PedidoGuardado } from "./Listas";
+import { track } from "@/lib/seo/track";
 
 const fecha = (s: string) => new Date(s).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 export default function PedidoVista({ token }: { token: string }) {
   const [p, setP] = useState<Pedido | null | undefined>(undefined);
   const [err, setErr] = useState("");
+  const mis = useObjetos<PedidoGuardado>("pedidos");
+  useEffect(() => { if (p) mis.poner({ token: p.token, numero: p.numero, fecha: p.created_at }, "token"); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [p?.token]);
   useEffect(() => {
     if (!/^[0-9a-f-]{36}$/i.test(token)) { setP(null); return; }
     verPedido(token).then(setP).catch((e) => setErr(e.message));
@@ -35,7 +39,7 @@ export default function PedidoVista({ token }: { token: string }) {
       </div>
       <div className="pv-actions no-print">
         <a className="btn btn-wa btn-shine" href={waLink(msg)} target="_blank" rel="noopener">💬 Avisar por WhatsApp</a>
-        <button className="btn btn-outline" onClick={() => window.print()}>⬇ Descargar presupuesto (PDF)</button>
+        <button className="btn btn-outline" onClick={() => { track("descargar_presupuesto"); window.print(); }}>⬇ Descargar presupuesto (PDF)</button>
         <button className="btn btn-sm" style={{ color: "var(--teal)" }} onClick={() => navigator.clipboard?.writeText(location.href)}>🔗 Copiar enlace del pedido</button>
       </div>
 

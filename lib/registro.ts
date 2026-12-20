@@ -31,7 +31,7 @@ function enviar(tabla: string, fila: Record<string, unknown>) {
   } catch {}
 }
 
-export const TIPOS_EVENTO = new Set(["visita", "ver_producto", "ver_categoria", "ver_kit", "click_whatsapp", "click_telefono", "click_email", "agregar_producto", "agregar_kit", "aplicar_cupon", "solicitud_cotizacion", "referencia_ia", "lectura_articulo", "carga_rapida", "pedido_programado", "ver_landing_seo"]);
+export const TIPOS_EVENTO = new Set(["visita", "ver_producto", "ver_categoria", "ver_kit", "click_whatsapp", "click_telefono", "click_email", "agregar_producto", "agregar_kit", "aplicar_cupon", "solicitud_cotizacion", "referencia_ia", "lectura_articulo", "carga_rapida", "pedido_programado", "ver_landing_seo", "busqueda", "busqueda_sin_resultados", "agregar_favorito", "comparar_productos", "inicio_checkout", "pedido_enviado", "volver_a_pedir", "descargar_presupuesto", "cotizar_envio"]);
 
 export function registrarEvento(tipo: string, valor?: unknown) {
   if (!TIPOS_EVENTO.has(tipo)) return;

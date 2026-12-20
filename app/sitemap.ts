@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     u("/", 1), u("/productos", 0.9), u("/compatibilidad", 0.6),
     u("/nuestra-fabrica", 0.8), u("/quienes-somos", 0.7), u("/marca-propia", 0.7), u("/novedades", 0.6), u("/programa-de-puntos", 0.5), u("/garantia-y-devoluciones", 0.4), u("/privacidad", 0.2),
+    u("/formas-de-pago", 0.5), u("/envios-y-entregas", 0.5), u("/compras-mayoristas", 0.6), u("/terminos-y-condiciones", 0.2), u("/defensa-del-consumidor", 0.2),
     ...novedades.map((n) => u(`/novedades/${n.slug}`, 0.5, n.fecha)),
     u("/herramientas/carteles", 0.5), u("/herramientas/etiquetas", 0.4),
     u("/kits", 0.85), u("/promos", 0.7), u("/carga-rapida", 0.6), u("/pedido-programado", 0.6), u("/guias", 0.7),

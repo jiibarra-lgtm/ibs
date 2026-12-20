@@ -19,6 +19,10 @@ const P: Record<string, string> = {
   x: "M18 6 6 18M6 6l12 12",
   clock: "M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z",
   arrow: "M5 12h14m-7-7 7 7-7 7",
+  factory: "M2 20V9l5 3V9l5 3V9l5 3V4h4v16Zm5-4h1m3 0h1m3 0h1",
+  tag: "M12.6 2.6 21 11a2 2 0 0 1 0 2.8L13.8 21a2 2 0 0 1-2.8 0L2.6 12.6A2 2 0 0 1 2 11.2V4a2 2 0 0 1 2-2h7.2a2 2 0 0 1 1.4.6ZM7.5 7.5h.01",
+  flame: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.3 1.6 1.5 2.8 2.5 2.8Z",
+  msg: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z",
 };
 export function Ico({ n, s = 18, fill = false }: { n: keyof typeof P; s?: number; fill?: boolean }) {
   return <svg width={s} height={s} viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>;
@@ -217,4 +221,31 @@ export function SearchBox({ onClose, autoFocus = false }: { onClose?: () => void
       )}
     </div>
   );
+}
+
+/* ───────── pedidos hechos y listas guardadas (objetos) ───────── */
+export type PedidoGuardado = { token: string; numero: string; fecha: string };
+export type ListaGuardada = { id: string; nombre: string; fecha: string; items: { slug: string; cantidad: number }[] };
+type ClaveObj = "pedidos" | "listas";
+const objSubs = new Set<() => void>();
+const objCache: Partial<Record<ClaveObj, unknown[]>> = {};
+function leerObj<T>(k: ClaveObj): T[] {
+  if (objCache[k]) return objCache[k] as T[];
+  try { const v = JSON.parse(localStorage.getItem(`ibarra-${k}`) || "[]"); objCache[k] = Array.isArray(v) ? v.slice(0, 30) : []; } catch { objCache[k] = []; }
+  return objCache[k] as T[];
+}
+function escribirObj<T>(k: ClaveObj, v: T[]) {
+  objCache[k] = v.slice(0, 30);
+  try { localStorage.setItem(`ibarra-${k}`, JSON.stringify(objCache[k])); } catch {}
+  objSubs.forEach((f) => f());
+}
+const VACIO_OBJ: never[] = [];
+export function useObjetos<T extends { [k: string]: unknown }>(k: ClaveObj) {
+  const lista = useSyncExternalStore((f) => { objSubs.add(f); return () => objSubs.delete(f); }, () => leerObj<T>(k), () => VACIO_OBJ as T[]);
+  return {
+    lista,
+    poner: (item: T, clave: keyof T) => escribirObj(k, [item, ...leerObj<T>(k).filter((x) => x[clave] !== item[clave])]),
+    quitar: (clave: keyof T, valor: unknown) => escribirObj(k, leerObj<T>(k).filter((x) => x[clave] !== valor)),
+    vaciar: () => escribirObj(k, []),
+  };
 }

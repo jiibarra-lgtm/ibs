@@ -100,6 +100,18 @@ export function Analitica({ sb, nombres }: { sb: SupabaseClient; nombres: Record
       origen: contar([...primeras.values()], (e) => (e.ref ? nombreOrigen(e.ref) : "Directo / sin dato")),
       paginas: contar(vis, (e) => e.ruta),
       dispositivo: contar([...primeras.values()], (e) => (e.dispositivo === "movil" ? "Celular" : e.dispositivo === "escritorio" ? "Computadora" : null)),
+      embudo: ([
+        ["Visitaron el sitio", ["visita"]],
+        ["Vieron un producto", ["ver_producto"]],
+        ["Agregaron al pedido", ["agregar_producto", "agregar_kit", "carga_rapida"]],
+        ["Iniciaron el checkout", ["inicio_checkout"]],
+        ["Enviaron el pedido", ["pedido_enviado"]],
+      ] as [string, string[]][]).map(([t, tipos]) => ({ t, n: new Set(ev.filter((e) => tipos.includes(e.tipo) && e.sesion).map((e) => e.sesion)).size })),
+      sinResultados: contar(ev.filter((e) => e.tipo === "busqueda_sin_resultados"), (e) => e.valor?.toLowerCase().trim() || null),
+      busquedas: contar(ev.filter((e) => e.tipo === "busqueda"), (e) => e.valor?.toLowerCase().trim() || null),
+      favoritos: contar(ev.filter((e) => e.tipo === "agregar_favorito"), (e) => e.valor),
+      pedidos: ev.filter((e) => e.tipo === "pedido_enviado").length,
+      recompras: ev.filter((e) => e.tipo === "volver_a_pedir").length,
     };
   }, [ev, cot, dias]);
 
@@ -133,7 +145,29 @@ export function Analitica({ sb, nombres }: { sb: SupabaseClient; nombres: Record
               </div>
             )}
           </Card>
+          <Card title="Embudo de compra (visitantes únicos)">
+            <div className="ad-funnel">
+              {r.embudo.map((x, i) => {
+                const base = r.embudo[0].n || 1;
+                const prev = i ? r.embudo[i - 1].n : 0;
+                return (
+                  <div key={x.t} className="ad-funnel-row">
+                    <span className="ad-funnel-t">{x.t}</span>
+                    <span className="ad-funnel-bar"><i style={{ width: `${Math.max(2, (x.n / base) * 100)}%` }} /></span>
+                    <b>{x.n.toLocaleString("es-AR")}</b>
+                    <small>{i === 0 ? "" : prev ? `${Math.round((x.n / prev) * 100)}% del paso anterior` : "—"}</small>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="ad-an-nota">Pedidos web enviados: <b>{r.pedidos}</b> · Clics en "volver a pedir": <b>{r.recompras}</b></p>
+          </Card>
           <div className="ad-grid2">
+            <Ranking titulo="Búsquedas sin resultados (productos que te piden y no tenés)" filas={r.sinResultados} vacio="Ninguna búsqueda sin resultados. 👌" />
+            <Ranking titulo="Lo más buscado" filas={r.busquedas} vacio="Sin búsquedas todavía." />
+          </div>
+          <div className="ad-grid2">
+            <Ranking titulo="Más agregados a favoritos" filas={r.favoritos} vacio="Sin datos todavía." nombre={nom} />
             <Ranking titulo="Productos más vistos" filas={r.productos} vacio="Sin datos todavía." nombre={nom} />
             <Ranking titulo="Productos más cotizados (unidades)" filas={r.cotizados} vacio="Sin cotizaciones todavía." nombre={nom} />
             <Ranking titulo="De dónde llegan" filas={r.origen} vacio="Sin datos todavía." />

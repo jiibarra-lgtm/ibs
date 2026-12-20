@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useCart } from "./CartProvider";
-import { CompareButton, FavButton, useIndice, useLista } from "./Listas";
+import { CompareButton, FavButton, useIndice, useLista, useObjetos, type ListaGuardada, type PedidoGuardado } from "./Listas";
+import { verPedido } from "@/lib/pedidos";
+import { track } from "@/lib/seo/track";
+import { useState } from "react";
 import type { ItemBusqueda } from "@/lib/buscar";
 
 function Mini({ p }: { p: ItemBusqueda }) {
@@ -24,8 +27,24 @@ export default function Favoritos() {
   const favs = useLista("favoritos");
   const vistos = useLista("vistos");
   const ix = useIndice(true);
-  const { add, setOpen } = useCart();
+  const { add, setOpen, addMany, toast } = useCart();
+  const pedidos = useObjetos<PedidoGuardado>("pedidos");
+  const listas = useObjetos<ListaGuardada>("listas");
+  const [cargando, setCargando] = useState("");
   if (!ix) return <p className="result-meta">Cargando…</p>;
+  const cargarItems = (its: { slug: string; cantidad: number }[]) => {
+    const ok = its.map((i) => ({ i, p: ix.items.find((x) => x.slug === i.slug) })).filter((x) => x.p);
+    if (!ok.length) { toast("Esos productos ya no están en el catálogo"); return; }
+    addMany(ok.map(({ p }) => ({ slug: p!.slug, nombre: p!.nombre, imagen: p!.imagen, precio: p!.precio })), ok.map(({ i }) => i.cantidad));
+    if (ok.length < its.length) toast(`Se cargaron ${ok.length} de ${its.length} productos (el resto ya no está publicado)`);
+    setOpen(true);
+  };
+  async function volverAPedir(t: string) {
+    setCargando(t);
+    try { const p = await verPedido(t); if (p) { cargarItems(p.items); track("volver_a_pedir"); } else toast("No encontramos ese pedido"); }
+    catch { toast("No se pudo cargar el pedido"); }
+    setCargando("");
+  }
   const por = (l: string[]) => l.map((s) => ix.items.find((p) => p.slug === s)).filter(Boolean) as ItemBusqueda[];
   const f = por(favs.lista), v = por(vistos.lista.filter((s) => !favs.lista.includes(s)));
   return (
@@ -36,6 +55,34 @@ export default function Favoritos() {
       </div>
       {f.length ? <div className="fv-grid">{f.map((p) => <Mini key={p.slug} p={p} />)}</div> : (
         <div className="empty"><p><b>Todavía no guardaste productos.</b> Tocá el corazón en cualquier producto para tenerlo a mano acá.</p><Link className="btn btn-primary btn-sm" href="/productos">Ver catálogo</Link></div>
+      )}
+      {(pedidos.lista.length > 0 || listas.lista.length > 0) && (
+        <div className="fv-cols" style={{ marginTop: 40 }}>
+          {pedidos.lista.length > 0 && (
+            <div className="fv-box">
+              <h2 className="section-title" style={{ fontSize: "1.3rem" }}>Mis pedidos</h2>
+              <ul>{pedidos.lista.map((x) => (
+                <li key={x.token}>
+                  <span><b>{x.numero}</b><small>{new Date(x.fecha).toLocaleDateString("es-AR")}</small></span>
+                  <Link className="btn btn-sm btn-outline" href={`/pedido/${x.token}`}>Ver</Link>
+                  <button className="btn btn-sm btn-primary" disabled={cargando === x.token} onClick={() => volverAPedir(x.token)}>{cargando === x.token ? "Cargando…" : "Volver a pedir"}</button>
+                </li>
+              ))}</ul>
+            </div>
+          )}
+          {listas.lista.length > 0 && (
+            <div className="fv-box">
+              <h2 className="section-title" style={{ fontSize: "1.3rem" }}>Listas guardadas</h2>
+              <ul>{listas.lista.map((l) => (
+                <li key={l.id}>
+                  <span><b>{l.nombre}</b><small>{l.items.length} productos · {new Date(l.fecha).toLocaleDateString("es-AR")}</small></span>
+                  <button className="btn btn-sm btn-primary" onClick={() => cargarItems(l.items)}>Cargar</button>
+                  <button className="btn btn-sm" style={{ color: "var(--muted)" }} onClick={() => listas.quitar("id", l.id)} aria-label={`Borrar ${l.nombre}`}>✕</button>
+                </li>
+              ))}</ul>
+            </div>
+          )}
+        </div>
       )}
       {v.length > 0 && (
         <>

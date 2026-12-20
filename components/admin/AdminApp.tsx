@@ -131,6 +131,7 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
       unidades_por_caja: p.unidadesPorCaja || null, unidades_por_bulto: p.unidadesPorBulto || null,
       stock: typeof p.stock === "number" ? p.stock : null, disponibilidad: p.disponibilidad ?? "disponible",
       compatibles: p.compatibles ?? [], alternativos: p.alternativos ?? [], actualizado_en: new Date().toISOString(),
+      peso_kg: p.pesoKg || null, dimensiones: p.dimensiones?.trim() || null,
     }));
     const r2 = await sb.from("productos").upsert(filas, { onConflict: "slug" }).select("id,slug");
     if (r2.error) throw new Error(`Productos: ${r2.error.message}`);
@@ -764,6 +765,10 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
                 <Field label="Unidades por caja"><input type="number" min={1} value={edit.unidadesPorCaja ?? ""} onChange={(e) => setEdit({ ...edit, unidadesPorCaja: e.target.value ? Math.max(1, +e.target.value) : undefined })} /></Field>
                 <Field label="Unidades por bulto"><input type="number" min={1} value={edit.unidadesPorBulto ?? ""} onChange={(e) => setEdit({ ...edit, unidadesPorBulto: e.target.value ? Math.max(1, +e.target.value) : undefined })} /></Field>
                 <Field label="Stock (opcional)"><input type="number" min={0} value={edit.stock ?? ""} onChange={(e) => setEdit({ ...edit, stock: e.target.value === "" ? undefined : Math.max(0, +e.target.value) })} /></Field>
+              </div>
+              <div className="ad-form2">
+                <Field label="Peso por unidad (kg) — para Andreani"><input type="number" min={0} step="0.01" value={edit.pesoKg ?? ""} onChange={(e) => setEdit({ ...edit, pesoKg: e.target.value ? Math.max(0, +e.target.value) : undefined })} /></Field>
+                <Field label="Medidas del bulto (largo x ancho x alto cm)"><input value={edit.dimensiones ?? ""} placeholder="40x30x25 cm" onChange={(e) => setEdit({ ...edit, dimensiones: e.target.value || undefined })} /></Field>
               </div>
               <Field label="Disponibilidad"><select value={edit.disponibilidad ?? "disponible"} onChange={(e) => setEdit({ ...edit, disponibilidad: e.target.value as Producto["disponibilidad"] })}>
                 <option value="disponible">Disponible</option><option value="consultar">Consultar stock</option><option value="sin_stock">Sin stock</option>

@@ -10,7 +10,8 @@ export type EventoSeo =
   | "solicitud_cotizacion" | "click_whatsapp" | "click_telefono" | "click_email"
   | "agregar_producto" | "agregar_kit" | "aplicar_cupon" | "ver_producto" | "ver_categoria"
   | "ver_kit" | "ver_landing_seo" | "lectura_articulo" | "referencia_ia" | "carga_rapida" | "pedido_programado"
-  | "agregar_favorito" | "busqueda" | "busqueda_sin_resultados" | "comparar_productos";
+  | "agregar_favorito" | "busqueda" | "busqueda_sin_resultados" | "comparar_productos"
+  | "inicio_checkout" | "pedido_enviado" | "volver_a_pedir" | "descargar_presupuesto" | "cotizar_envio";
 
 export function track(evento: EventoSeo, params: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;

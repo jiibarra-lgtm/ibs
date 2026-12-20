@@ -1,4 +1,5 @@
 "use client";
+import { useObjetos, type ListaGuardada } from "./Listas";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { site, waLink } from "@/lib/site";
@@ -338,6 +339,7 @@ function CartDrawer() {
             <button className="btn btn-wa btn-block" onClick={enviar}>{programado.activo ? "Enviar pedido programado por WhatsApp" : "Enviar cotización por WhatsApp"}</button>
             <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
               <button className="btn btn-sm btn-outline" onClick={share}>🔗 Compartir mi carrito</button>
+              <GuardarLista />
               <button className="btn btn-sm" style={{ color: "var(--muted)" }} onClick={clear}>Vaciar lista</button>
             </div>
             <p className="note">Te confirmamos precios con los descuentos aplicados. El pago se coordina después.</p>
@@ -345,5 +347,18 @@ function CartDrawer() {
         )}
       </aside>
     </>
+  );
+}
+
+function GuardarLista() {
+  const { lines, toast } = useCart();
+  const listas = useObjetos<ListaGuardada>("listas");
+  return (
+    <button className="btn btn-sm btn-outline" onClick={() => {
+      const nombre = prompt("Nombre de la lista (ej.: Pedido mensual oficina)", "Mi lista")?.trim();
+      if (!nombre) return;
+      listas.poner({ id: crypto.randomUUID(), nombre: nombre.slice(0, 60), fecha: new Date().toISOString(), items: lines.filter((l) => !l.kit).map((l) => ({ slug: l.slug, cantidad: l.cantidad })) }, "id");
+      toast("💾 Lista guardada en Mis favoritos");
+    }}>💾 Guardar lista</button>
   );
 }

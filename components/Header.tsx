@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
 import { site, waLink } from "@/lib/site";
 import { AnnouncementBar } from "./Fx";
-import { Ico, SearchBox, useLista } from "./Listas";
+import { Ico, SearchBox, useIndice, useLista } from "./Listas";
 
 const links = [
   { href: "/productos", label: "Productos" },
@@ -49,7 +49,9 @@ export default function Header() {
           </div>
         </div>
         <nav className="nav nav-row" aria-label="Principal">
-          <div className="wrap">{links.map((l) => <Link key={l.href} href={l.href} className={path === l.href ? "on" : ""}>{l.label}</Link>)}</div>
+          <div className="wrap">{links.map((l) => l.href === "/productos"
+            ? <MegaMenu key={l.href} activo={path.startsWith("/producto")} />
+            : <Link key={l.href} href={l.href} className={path === l.href ? "on" : ""}>{l.label}</Link>)}</div>
         </nav>
         {buscar && <div className="m-search"><div className="wrap"><SearchBox autoFocus onClose={() => setBuscar(false)} /></div></div>}
         <nav className={`mobile-nav ${menu ? "open" : ""}`} aria-label="Menú móvil">
@@ -59,5 +61,51 @@ export default function Header() {
         </nav>
       </header>
     </>
+  );
+}
+
+const RUBROS: [string, string][] = [
+  ["/insumos-de-limpieza-para-hospitales", "Hospitales y clínicas"], ["/insumos-de-limpieza-para-gastronomia", "Gastronomía"],
+  ["/proveedor-de-limpieza-para-consorcios", "Consorcios"], ["/productos-de-limpieza-industrial", "Industrias"],
+  ["/insumos-de-limpieza-para-empresas", "Oficinas y empresas"], ["/insumos-de-limpieza-para-hoteles", "Hoteles"],
+  ["/insumos-de-limpieza-para-escuelas", "Escuelas"], ["/insumos-de-limpieza-para-organismos-publicos", "Organismos públicos"],
+];
+
+/** Megamenú de productos (escritorio): categorías, rubros y accesos rápidos. */
+function MegaMenu({ activo }: { activo: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ix = useIndice(open);
+  const path = usePathname();
+  useEffect(() => setOpen(false), [path]);
+  return (
+    <div className="mega" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <Link href="/productos" className={activo ? "on" : ""} aria-haspopup="true" aria-expanded={open} onFocus={() => setOpen(true)}>Productos ▾</Link>
+      {open && (
+        <div className="mega-pop" role="menu">
+          <div>
+            <h5>Categorías</h5>
+            <div className="mega-cats">
+              {(ix?.categorias ?? []).map((c) => (
+                <Link key={c.slug} href={`/productos/${c.slug}`} role="menuitem">
+                  <span>{c.icono}</span>{c.nombre}<small>{ix?.items.filter((p) => p.categoria === c.slug).length}</small>
+                </Link>
+              ))}
+              {!ix && <span className="mega-load">Cargando…</span>}
+            </div>
+          </div>
+          <div>
+            <h5>Por rubro</h5>
+            <ul>{RUBROS.map(([h, t]) => <li key={h}><Link href={h} role="menuitem">{t}</Link></li>)}</ul>
+          </div>
+          <div className="mega-side">
+            <Link href="/productos" className="mega-all">Ver todo el catálogo →</Link>
+            <Link href="/promos">🔥 Ofertas del mes</Link>
+            <Link href="/kits">Kits por rubro</Link>
+            <Link href="/carga-rapida">⚡ Carga rápida</Link>
+            <Link href="/compras-mayoristas">Compras mayoristas</Link>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

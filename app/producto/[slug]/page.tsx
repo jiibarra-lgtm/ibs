@@ -90,6 +90,7 @@ export default async function ProductoPage({ params }: Props) {
                 {p.sku && <div><dt>Código</dt><dd>{p.sku}</dd></div>}
               </dl>
             )}
+            <a className="pdp-ficha" href={`/ficha/${p.slug}`} target="_blank" rel="noopener nofollow">📄 Descargar ficha técnica (PDF)</a>
           </ProductView>
         </div>
       </section>
