@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { site } from "@/lib/site";
 import { CartProvider } from "@/components/CartProvider";
+import { CompareTray } from "@/components/Listas";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { WaFloat } from "@/components/Bits";
@@ -99,6 +100,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <EventStrip eventos={eventos} />
           <main>{children}</main>
           <Footer />
+          <CompareTray />
           <WaFloat />
           <PromoPopup cfg={popup} ofertas={ofertas} eventos={eventosView} destacadosPop={productos.filter((p) => p.destacado).slice(0, 5).map((p) => ({ slug: p.slug, nombre: p.nombre, imagen: p.imagenes[0] }))} />
           <SmoothScroll enabled={animaciones.activas && animaciones.scrollSuave} />

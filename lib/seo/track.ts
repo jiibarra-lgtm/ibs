@@ -9,7 +9,8 @@ declare global { interface Window { dataLayer?: unknown[]; gtag?: (...a: unknown
 export type EventoSeo =
   | "solicitud_cotizacion" | "click_whatsapp" | "click_telefono" | "click_email"
   | "agregar_producto" | "agregar_kit" | "aplicar_cupon" | "ver_producto" | "ver_categoria"
-  | "ver_kit" | "ver_landing_seo" | "lectura_articulo" | "referencia_ia" | "carga_rapida" | "pedido_programado";
+  | "ver_kit" | "ver_landing_seo" | "lectura_articulo" | "referencia_ia" | "carga_rapida" | "pedido_programado"
+  | "agregar_favorito" | "busqueda" | "busqueda_sin_resultados" | "comparar_productos";
 
 export function track(evento: EventoSeo, params: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;

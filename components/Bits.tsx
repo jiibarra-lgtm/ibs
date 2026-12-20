@@ -1,4 +1,5 @@
 "use client";
+import { CompareButton, FavButton, MarcarVisto } from "./Listas";
 
 import { useState } from "react";
 import { site, waLink } from "@/lib/site";
@@ -73,7 +74,10 @@ export function ProductView(props: { slug: string; nombre: string; imagenes: str
         <div className="pdp-actions">
           <a className="btn btn-wa" href={waLink(`Hola! Quiero consultar por ${props.nombre}`)} target="_blank" rel="noopener">💬 Consultar por WhatsApp</a>
           <button className="btn btn-sm" style={{ color: "var(--teal)" }} onClick={share}>📤 Compartir</button>
+          <FavButton slug={props.slug} nombre={props.nombre} className="con-texto-fav" />
+          <CompareButton slug={props.slug} nombre={props.nombre} conTexto />
         </div>
+        <MarcarVisto slug={props.slug} />
         <div className="perks">
           <div>Fabricantes y distribuidores: precio directo</div>
           <div>Entrega en 24–48 hs hábiles en CABA y GBA</div>

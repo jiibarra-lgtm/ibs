@@ -6,6 +6,7 @@ import { useCart, fmt } from "./CartProvider";
 import { waLink } from "@/lib/site";
 import { maxEscala as maxOff, ofertaPara } from "@/lib/promos";
 import { flyToCart } from "./Shop";
+import { CompareButton, FavButton } from "./Listas";
 
 export default function ProductCard({ p, categoriaNombre }: { p: Producto; categoriaNombre?: string }) {
   const { add, has } = useCart();
@@ -13,6 +14,7 @@ export default function ProductCard({ p, categoriaNombre }: { p: Producto; categ
   const mes = ofertaPara(p.slug);
   return (
     <article className="card reveal">
+      <div className="card-tools no-print"><FavButton slug={p.slug} nombre={p.nombre} /><CompareButton slug={p.slug} nombre={p.nombre} /></div>
       <Link href={`/producto/${p.slug}`} className="card-img" aria-label={p.nombre}>
         <div className="card-badges">
           {mes > 0 && <span className="b b-hot">🔥 −{mes}% este mes</span>}
