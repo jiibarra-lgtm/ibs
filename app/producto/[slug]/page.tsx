@@ -32,7 +32,7 @@ export default async function ProductoPage({ params }: Props) {
   if (!p) notFound();
   const [c, relacionados] = await Promise.all([getCategoria(p.categoria), getProductosPorCategoria(p.categoria)]);
   const todos = await getProductos();
-  const comp = (complementos[p.slug] ?? []).map((s) => todos.find((t) => t.slug === s)).filter((x): x is NonNullable<typeof x> => !!x);
+  const comp = Array.from(new Set([...(p.compatibles ?? []), ...(complementos[p.slug] ?? [])])).map((s) => todos.find((t) => t.slug === s)).filter((x): x is NonNullable<typeof x> => !!x);
   const guiasRel = (await getGuias()).filter((g) => g.productos.includes(p.slug) || g.categoria.toLowerCase() === (c?.nombre ?? "").toLowerCase()).slice(0, 3);
   const otros = relacionados.filter((r) => r.slug !== p.slug && !comp.some((c) => c.slug === r.slug)).slice(0, 4);
   // Sin precio publicado no declaramos "Product" (Google lo marca inválido sin offers/review/rating): usamos ItemPage.
@@ -80,6 +80,16 @@ export default async function ProductoPage({ params }: Props) {
             <span className="card-cat" style={{ display: "block" }}>{c?.nombre}{p.subcategoria ? ` · ${p.subcategoria}` : ""}</span>
             <h1>{p.nombre}</h1>
             <p className="desc">{p.descripcion}</p>
+            {(p.disponibilidad || p.marca || p.presentacion || p.sku || p.unidadesPorCaja || p.unidadesPorBulto) && (
+              <dl className="pdp-specs">
+                {p.disponibilidad && <div><dt>Disponibilidad</dt><dd className={p.disponibilidad === "sin_stock" ? "no" : ""}>{p.disponibilidad === "sin_stock" ? "Sin stock por el momento" : "Consultar stock"}</dd></div>}
+                {p.marca && <div><dt>Marca</dt><dd>{p.marca}</dd></div>}
+                {p.presentacion && <div><dt>Presentación</dt><dd>{p.presentacion}</dd></div>}
+                {p.unidadesPorCaja && <div><dt>Unidades por caja</dt><dd>{p.unidadesPorCaja}</dd></div>}
+                {p.unidadesPorBulto && <div><dt>Unidades por bulto</dt><dd>{p.unidadesPorBulto}</dd></div>}
+                {p.sku && <div><dt>Código</dt><dd>{p.sku}</dd></div>}
+              </dl>
+            )}
           </ProductView>
         </div>
       </section>

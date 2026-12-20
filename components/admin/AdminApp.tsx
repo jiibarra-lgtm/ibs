@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Analitica, Cotizaciones, Plantillas, Usuarios } from "@/components/admin/Secciones";
+import { Analitica, Cotizaciones, Pedidos, Plantillas, Usuarios } from "@/components/admin/Secciones";
 import AdminGate, { type AdminSession } from "./AdminGate";
 import { SB_BUCKET } from "@/lib/supabase";
 import type { Categoria, Producto } from "@/lib/catalog";
@@ -13,7 +13,7 @@ type Tienda = typeof tiendaJson;
 type Sec =
   | "inicio" | "productos" | "categorias" | "combos" | "precios" | "costos" | "promociones"
   | "home" | "barra" | "popup" | "eventos" | "guias" | "animaciones" | "apariencia" | "testimonios" | "medios"
-  | "cotizaciones" | "analitica" | "usuarios" | "configuracion";
+  | "pedidos" | "cotizaciones" | "analitica" | "usuarios" | "configuracion";
 
 const NAV: { grupo: string; items: { id: Sec; label: string; icon: string }[] }[] = [
   { grupo: "", items: [{ id: "inicio", label: "Resumen", icon: "grid" }] },
@@ -37,6 +37,7 @@ const NAV: { grupo: string; items: { id: Sec; label: string; icon: string }[] }[
     { id: "medios", label: "Medios", icon: "image" },
   ] },
   { grupo: "Tienda", items: [
+    { id: "pedidos", label: "Pedidos", icon: "receipt" },
     { id: "cotizaciones", label: "Cotizaciones", icon: "receipt" },
     { id: "analitica", label: "Analítica", icon: "chart" },
     { id: "usuarios", label: "Usuarios", icon: "user" },
@@ -126,6 +127,10 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
       slug: p.slug, nombre: p.nombre, descripcion: p.descripcion, categoria: p.categoria, subcategoria: p.subcategoria ?? null,
       imagen_url: p.imagenes[0] ?? null, destacado: !!p.destacado, badge: p.badge ?? null, fabricacion_propia: !!p.fabricacionPropia,
       detalle: p.detalle ?? null, usos: p.usos ?? [], visible: p.visible !== false, orden: i + 1,
+      sku: p.sku?.trim() || null, marca: p.marca?.trim() || null, presentacion: p.presentacion?.trim() || null,
+      unidades_por_caja: p.unidadesPorCaja || null, unidades_por_bulto: p.unidadesPorBulto || null,
+      stock: typeof p.stock === "number" ? p.stock : null, disponibilidad: p.disponibilidad ?? "disponible",
+      compatibles: p.compatibles ?? [], alternativos: p.alternativos ?? [], actualizado_en: new Date().toISOString(),
     }));
     const r2 = await sb.from("productos").upsert(filas, { onConflict: "slug" }).select("id,slug");
     if (r2.error) throw new Error(`Productos: ${r2.error.message}`);
@@ -705,6 +710,7 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
           )}
 
           {/* ───────── COTIZACIONES / ANALÍTICA / USUARIOS ───────── */}
+          {sec === "pedidos" && <Pedidos sb={sb} ok={ok} />}
           {sec === "cotizaciones" && <Cotizaciones sb={sb} ok={ok} />}
           {sec === "analitica" && <Analitica sb={sb} nombres={Object.fromEntries(productos.map((p) => [p.slug, p.nombre]))} />}
           {sec === "usuarios" && <Usuarios sb={sb} email={email} ok={ok} />}
@@ -748,6 +754,30 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
                 <Field label="Subcategoría"><input value={edit.subcategoria ?? ""} onChange={(e) => setEdit({ ...edit, subcategoria: e.target.value })} /></Field>
                 <Field label="Etiqueta"><select value={edit.badge ?? ""} onChange={(e) => setEdit({ ...edit, badge: e.target.value || undefined })}>{["", "Más vendido", "Nuevo", "Rinde más", "Últimas unidades"].map((b) => <option key={b} value={b}>{b || "Sin etiqueta"}</option>)}</select></Field>
               </div>
+              <h4 className="ad-sub">Datos comerciales</h4>
+              <div className="ad-form2">
+                <Field label="SKU / código interno"><input value={edit.sku ?? ""} onChange={(e) => setEdit({ ...edit, sku: e.target.value || undefined })} /></Field>
+                <Field label="Marca"><input value={edit.marca ?? ""} placeholder="Ibarra (propia) u otra" onChange={(e) => setEdit({ ...edit, marca: e.target.value || undefined })} /></Field>
+                <Field label="Presentación"><input value={edit.presentacion ?? ""} placeholder="Caja x 10 paquetes, bidón 5 L…" onChange={(e) => setEdit({ ...edit, presentacion: e.target.value || undefined })} /></Field>
+              </div>
+              <div className="ad-form2">
+                <Field label="Unidades por caja"><input type="number" min={1} value={edit.unidadesPorCaja ?? ""} onChange={(e) => setEdit({ ...edit, unidadesPorCaja: e.target.value ? Math.max(1, +e.target.value) : undefined })} /></Field>
+                <Field label="Unidades por bulto"><input type="number" min={1} value={edit.unidadesPorBulto ?? ""} onChange={(e) => setEdit({ ...edit, unidadesPorBulto: e.target.value ? Math.max(1, +e.target.value) : undefined })} /></Field>
+                <Field label="Stock (opcional)"><input type="number" min={0} value={edit.stock ?? ""} onChange={(e) => setEdit({ ...edit, stock: e.target.value === "" ? undefined : Math.max(0, +e.target.value) })} /></Field>
+              </div>
+              <Field label="Disponibilidad"><select value={edit.disponibilidad ?? "disponible"} onChange={(e) => setEdit({ ...edit, disponibilidad: e.target.value as Producto["disponibilidad"] })}>
+                <option value="disponible">Disponible</option><option value="consultar">Consultar stock</option><option value="sin_stock">Sin stock</option>
+              </select></Field>
+              <Field label="Productos compatibles (recargas, accesorios)">
+                <select multiple size={5} value={edit.compatibles ?? []} onChange={(e) => setEdit({ ...edit, compatibles: Array.from(e.target.selectedOptions).map((o) => o.value) })}>
+                  {productos.filter((p) => p.slug !== edit.slug).map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
+                </select>
+              </Field>
+              <Field label="Alternativas (otro producto que reemplaza a este)">
+                <select multiple size={4} value={edit.alternativos ?? []} onChange={(e) => setEdit({ ...edit, alternativos: Array.from(e.target.selectedOptions).map((o) => o.value) })}>
+                  {productos.filter((p) => p.slug !== edit.slug && p.categoria === edit.categoria).map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
+                </select>
+              </Field>
               <Row label="Visible en la web" desc="Apagalo para ocultar el producto sin borrarlo"><Toggle on={edit.visible !== false} onChange={(v) => setEdit({ ...edit, visible: v })} /></Row>
               <Row label="Destacado en portada"><Toggle on={!!edit.destacado} onChange={(v) => setEdit({ ...edit, destacado: v })} /></Row>
               <Row label="🏭 Fabricación propia" desc="Muestra la etiqueta en la tarjeta y la ficha"><Toggle on={!!edit.fabricacionPropia} onChange={(v) => setEdit({ ...edit, fabricacionPropia: v })} /></Row>

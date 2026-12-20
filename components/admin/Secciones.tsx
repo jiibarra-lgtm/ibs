@@ -3,6 +3,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, PageHead } from "@/components/admin/ui";
+import { ESTADOS_PEDIDO, MEDIOS_PAGO, ZONAS_ENTREGA, type Pedido as PedidoT } from "@/lib/pedidos";
+
 import { FUENTES, TEMAS, type Tema } from "@/lib/temas";
 import type { Apariencia } from "@/lib/promos";
 
@@ -359,6 +361,72 @@ export function Plantillas({ sb, ok, img, nombre, inicial }: { sb: SupabaseClien
           <Mini a={edit} img={img} nombre={nombre} grande />
         </div>
       </div>
+    </>
+  );
+}
+
+/* ───────── PEDIDOS (checkout de la web) ───────── */
+
+type PedidoAdmin = PedidoT & { id: number; nota_interna: string | null };
+const PAGO_EST: Record<string, string> = { pendiente: "Pendiente", pagado: "Pagado", rechazado: "Rechazado", devuelto: "Devuelto" };
+
+export function Pedidos({ sb, ok }: { sb: SupabaseClient; ok: (m: string) => void }) {
+  const [lista, setLista] = useState<PedidoAdmin[] | null>(null);
+  const [filtro, setFiltro] = useState("activos");
+  const cargar = useCallback(async () => {
+    const { data, error } = await sb.from("pedidos").select("*").order("created_at", { ascending: false }).limit(500);
+    if (error) ok("No se pudieron leer los pedidos: " + error.message);
+    setLista((data as PedidoAdmin[]) ?? []);
+  }, [sb, ok]);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  async function cambiar(id: number, cambios: Partial<PedidoAdmin>) {
+    const { error } = await sb.from("pedidos").update({ ...cambios, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) ok("No se pudo guardar: " + error.message);
+    else setLista((l) => l?.map((x) => (x.id === id ? { ...x, ...cambios } : x)) ?? null);
+  }
+
+  const vis = (lista ?? []).filter((x) => filtro === "todos" || (filtro === "activos" ? !["entregado", "cancelado"].includes(x.estado) : x.estado === filtro));
+  return (
+    <>
+      <PageHead title="Pedidos" desc="Pedidos hechos desde “Finalizar pedido” en la web. Cada cambio de estado queda guardado.">
+        <button className="ad-btn ad-btn--ghost" onClick={cargar}>Actualizar</button>
+      </PageHead>
+      <div className="ad-seg">
+        {[["activos", "Activos"], ["todos", "Todos"], ...Object.entries(ESTADOS_PEDIDO)].map(([k, v]) => (
+          <button key={k} className={filtro === k ? "on" : ""} onClick={() => setFiltro(k)}>{v} ({(lista ?? []).filter((x) => k === "todos" || (k === "activos" ? !["entregado", "cancelado"].includes(x.estado) : x.estado === k)).length})</button>
+        ))}
+      </div>
+      {!lista ? <Card><p className="ad-an-vacio">Cargando…</p></Card> : vis.length === 0 ? (
+        <Card><p className="ad-an-vacio">{lista.length ? "No hay pedidos con este estado." : "Todavía no entró ningún pedido desde la web."}</p></Card>
+      ) : vis.map((x) => (
+        <Card key={x.id} title={`${x.numero} · ${fecha(x.created_at)}`} desc={`${x.cliente.nombre} · ${x.cliente.telefono} · ${x.cliente.email}`}
+          right={<a className="ad-btn ad-btn--ghost ad-btn--sm" href={`/pedido/${x.token}`} target="_blank" rel="noopener">Ver presupuesto</a>}>
+          <div className="ad-chips">
+            <label className="ad-ped-sel">Estado
+              <select value={x.estado} onChange={(e) => cambiar(x.id, { estado: e.target.value })}>{Object.entries(ESTADOS_PEDIDO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            </label>
+            <label className="ad-ped-sel">Pago
+              <select value={x.pago_estado} onChange={(e) => cambiar(x.id, { pago_estado: e.target.value })}>{Object.entries(PAGO_EST).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            </label>
+            <span className="ad-cot-tag">{MEDIOS_PAGO[x.pago_medio as keyof typeof MEDIOS_PAGO]?.label ?? x.pago_medio}</span>
+            <span className="ad-cot-tag">{ZONAS_ENTREGA[x.entrega.zona as keyof typeof ZONAS_ENTREGA]?.label ?? x.entrega.zona}</span>
+            {x.cliente.cuit && <span className="ad-cot-tag">CUIT {x.cliente.cuit} · Factura {x.cliente.factura}</span>}
+          </div>
+          <p className="ad-an-vacio">{x.entrega.direccion}{x.entrega.localidad && `, ${x.entrega.localidad}`}{x.entrega.cp && ` (${x.entrega.cp})`}{x.entrega.horario && ` — ${x.entrega.horario}`}</p>
+          <ul className="ad-cot-items">{x.items.map((i) => <li key={i.slug}><b>{i.cantidad} ×</b> {i.nombre}{i.sku && <small> · {i.sku}</small>}</li>)}</ul>
+          <div className="ad-chips">
+            {x.cupon && <span className="ad-cot-tag">🏷️ {x.cupon}</span>}
+            {x.programado && <span className="ad-cot-tag">🔁 {x.programado}</span>}
+          </div>
+          {x.observaciones && <p><b>Observaciones del cliente:</b> {x.observaciones}</p>}
+          <textarea placeholder="Nota interna (no la ve el cliente)" defaultValue={x.nota_interna ?? ""} rows={2}
+            onBlur={(e) => { if ((e.target.value || null) !== x.nota_interna) cambiar(x.id, { nota_interna: e.target.value || null }); }} />
+          <div className="ad-chips">
+            <a className="ad-btn ad-btn--sm" href={`https://wa.me/${x.cliente.telefono.replace(/\D/g, "").replace(/^0/, "").replace(/^(?!54)/, "549")}?text=${encodeURIComponent(`Hola ${x.cliente.nombre}! Te escribimos de Ibarra Insumos por tu pedido ${x.numero}.`)}`} target="_blank" rel="noopener">💬 Escribirle por WhatsApp</a>
+          </div>
+        </Card>
+      ))}
     </>
   );
 }

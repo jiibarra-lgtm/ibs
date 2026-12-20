@@ -334,7 +334,8 @@ function CartDrawer() {
               <div className="field"><label htmlFor="c-emp">Empresa (opcional)</label><input id="c-emp" value={empresa} onChange={(e) => setEmpresa(e.target.value)} /></div>
               <div className="field"><label htmlFor="c-zona">Zona (opcional)</label><input id="c-zona" value={zona} onChange={(e) => setZona(e.target.value)} /></div>
             </div>
-            <button className="btn btn-wa btn-block btn-shine" onClick={enviar}>{programado.activo ? "Enviar pedido programado por WhatsApp" : "Enviar cotización por WhatsApp"}</button>
+            <a className="btn btn-primary btn-block btn-shine" href="/checkout" onClick={() => setOpen(false)}>Finalizar pedido →</a>
+            <button className="btn btn-wa btn-block" onClick={enviar}>{programado.activo ? "Enviar pedido programado por WhatsApp" : "Enviar cotización por WhatsApp"}</button>
             <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
               <button className="btn btn-sm btn-outline" onClick={share}>🔗 Compartir mi carrito</button>
               <button className="btn btn-sm" style={{ color: "var(--muted)" }} onClick={clear}>Vaciar lista</button>

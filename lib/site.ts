@@ -12,6 +12,8 @@ export const site = {
   address: { locality: "Parque Avellaneda", region: "Ciudad Autónoma de Buenos Aires", country: "AR" },
   // Pegá acá el link del QR de Data Fiscal de ARCA (con tu CUIT) para mostrar el sello en el footer
   dataFiscalUrl: "",
+  // CUIT de la empresa para presupuestos (completar con el dato real; si está vacío no se muestra)
+  cuit: "",
   hours: "Lunes a viernes de 8 a 17 hs",
   coverage: ["CABA completa", "Gran Buenos Aires", "Provincia de Buenos Aires"],
   // Cifras que se muestran en la portada. Poné solo números que puedas respaldar.

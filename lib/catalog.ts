@@ -28,6 +28,15 @@ export type Producto = {
   usos?: string[];
   /** false = oculto en la web (se puede volver a mostrar desde el panel) */
   visible?: boolean;
+  sku?: string;
+  marca?: string;
+  presentacion?: string;
+  unidadesPorCaja?: number;
+  unidadesPorBulto?: number;
+  stock?: number;
+  disponibilidad?: "disponible" | "consultar" | "sin_stock";
+  compatibles?: string[];
+  alternativos?: string[];
 };
 
 export type Categoria = {
@@ -58,6 +67,8 @@ type FilaProducto = {
   slug: string | null; nombre: string; descripcion: string | null; categoria: string; subcategoria: string | null;
   imagen_url: string | null; visible: boolean | null; destacado: boolean | null; badge: string | null;
   fabricacion_propia: boolean | null; detalle: string | null; usos: string[] | null; orden: number | null;
+  sku?: string | null; marca?: string | null; presentacion?: string | null; unidades_por_caja?: number | null; unidades_por_bulto?: number | null;
+  stock?: number | null; disponibilidad?: string | null; compatibles?: string[] | null; alternativos?: string[] | null;
   producto_imagenes: { imagen_url: string; orden: number | null }[] | null;
 };
 
@@ -70,12 +81,17 @@ const aProducto = (f: FilaProducto): Producto => {
     ...(f.destacado ? { destacado: true } : {}), ...(f.badge ? { badge: f.badge } : {}),
     ...(f.fabricacion_propia ? { fabricacionPropia: true } : {}), ...(f.detalle ? { detalle: f.detalle } : {}),
     ...(f.usos?.length ? { usos: f.usos } : {}), visible: f.visible !== false,
+    ...(f.sku ? { sku: f.sku } : {}), ...(f.marca ? { marca: f.marca } : {}), ...(f.presentacion ? { presentacion: f.presentacion } : {}),
+    ...(f.unidades_por_caja ? { unidadesPorCaja: f.unidades_por_caja } : {}), ...(f.unidades_por_bulto ? { unidadesPorBulto: f.unidades_por_bulto } : {}),
+    ...(typeof f.stock === "number" ? { stock: f.stock } : {}),
+    ...(f.disponibilidad && f.disponibilidad !== "disponible" ? { disponibilidad: f.disponibilidad as Producto["disponibilidad"] } : {}),
+    ...(f.compatibles?.length ? { compatibles: f.compatibles } : {}), ...(f.alternativos?.length ? { alternativos: f.alternativos } : {}),
   };
 };
 
 export async function getProductos(o: Opciones = {}): Promise<Producto[]> {
   const filtro = o.todos ? "" : "&visible=eq.true";
-  const filas = await sb<FilaProducto[]>(`productos?select=slug,nombre,descripcion,categoria,subcategoria,imagen_url,visible,destacado,badge,fabricacion_propia,detalle,usos,orden,producto_imagenes(imagen_url,orden)&slug=not.is.null${filtro}&order=orden.asc,id.asc`, o);
+  const filas = await sb<FilaProducto[]>(`productos?select=slug,nombre,descripcion,categoria,subcategoria,imagen_url,visible,destacado,badge,fabricacion_propia,detalle,usos,orden,sku,marca,presentacion,unidades_por_caja,unidades_por_bulto,stock,disponibilidad,compatibles,alternativos,producto_imagenes(imagen_url,orden)&slug=not.is.null${filtro}&order=orden.asc,id.asc`, o);
   if (filas && filas.length) return filas.map(aProducto);
   return productosData as Producto[];
 }
