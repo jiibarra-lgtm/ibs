@@ -1687,3 +1687,12 @@ body:has(.ad) .announce, body:has(.ad) .header, body:has(.ad) .footer, body:has(
 .ad-funnel-row small { color: #6b7a77; }
 .ad-an-nota { margin-top: 14px; font-size: .88rem; color: #4b5a57; }
 @media (max-width: 700px) { .ad-funnel-row { grid-template-columns: 1fr 50px; } .ad-funnel-bar { grid-column: 1 / -1; order: 3; } .ad-funnel-row small { grid-column: 1 / -1; order: 4; } }
+/* íconos en línea dentro de botones, pills y listas */
+.btn svg, .pill svg, .mobile-nav svg, .mega-side svg, .cart-btn svg { flex: none; vertical-align: -3px; }
+.btn, .pill { gap: 7px; }
+.mobile-nav a { display: flex; align-items: center; gap: 8px; }
+.hero-badges li svg, .envio svg, .cupon-on svg, .prog-opt svg { vertical-align: -3px; margin-right: 2px; }
+.tool .ic, .contact-item .ic { color: inherit; }
+.tool .ic { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 14px; background: var(--cream); color: var(--teal); margin-bottom: 10px; }
+.ad-nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #b08a3a; color: #fff; font-size: .72rem; font-weight: 800; display: inline-grid; place-items: center; }
+.ad-ped-busca { width: 100%; margin: 4px 0 14px; padding: 11px 14px; border: 1px solid #dfe5e3; border-radius: 10px; font: inherit; background: #fff; }

@@ -13,7 +13,7 @@ const links = [
   { href: "/kits", label: "Kits" },
   { href: "/nuestra-fabrica", label: "Fábrica" },
   { href: "/promos", label: "Ofertas" },
-  { href: "/carga-rapida", label: "⚡ Carga rápida" },
+  { href: "/carga-rapida", label: "Carga rápida" },
   { href: "/guias", label: "Guías" },
   { href: "/#contacto", label: "Contacto" },
 ];
@@ -42,10 +42,10 @@ export default function Header() {
               <Ico n="heart" s={20} />{favs > 0 && <span className="h-count">{favs}</span>}
             </Link>
             <button className="btn btn-primary btn-sm cart-btn" onClick={() => setOpen(true)} aria-label={`Cotización, ${count} productos`}>
-              🛒 <span className="label">Cotización</span>
+              <Ico n="cart" s={18} /> <span className="label">Cotización</span>
               {count > 0 && <span className="badge">{count}</span>}
             </button>
-            <button className="burger" aria-label="Menú" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>{menu ? "✕" : "☰"}</button>
+            <button className="burger" aria-label="Menú" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Ico n={menu ? "x" : "menu"} s={22} /></button>
           </div>
         </div>
         <nav className="nav nav-row" aria-label="Principal">
@@ -56,8 +56,8 @@ export default function Header() {
         {buscar && <div className="m-search"><div className="wrap"><SearchBox autoFocus onClose={() => setBuscar(false)} /></div></div>}
         <nav className={`mobile-nav ${menu ? "open" : ""}`} aria-label="Menú móvil">
           {links.map((l) => <Link key={l.href} href={l.href} onClick={() => setMenu(false)}>{l.label}</Link>)}
-          <Link href="/favoritos" onClick={() => setMenu(false)}>♡ Favoritos{favs ? ` (${favs})` : ""}</Link>
-          <a href={waLink("Hola! Quiero hacer una consulta.")} target="_blank" rel="noopener">💬 WhatsApp</a>
+          <Link href="/favoritos" onClick={() => setMenu(false)}><Ico n="heart" s={18} /> Favoritos{favs ? ` (${favs})` : ""}</Link>
+          <a href={waLink("Hola! Quiero hacer una consulta.")} target="_blank" rel="noopener"><Ico n="msg" s={18} /> WhatsApp</a>
         </nav>
       </header>
     </>
@@ -99,10 +99,10 @@ function MegaMenu({ activo }: { activo: boolean }) {
           </div>
           <div className="mega-side">
             <Link href="/productos" className="mega-all">Ver todo el catálogo →</Link>
-            <Link href="/promos">🔥 Ofertas del mes</Link>
-            <Link href="/kits">Kits por rubro</Link>
-            <Link href="/carga-rapida">⚡ Carga rápida</Link>
-            <Link href="/compras-mayoristas">Compras mayoristas</Link>
+            <Link href="/promos"><Ico n="flame" s={16} /> Ofertas del mes</Link>
+            <Link href="/kits"><Ico n="gift" s={16} /> Kits por rubro</Link>
+            <Link href="/carga-rapida"><Ico n="bolt" s={16} /> Carga rápida</Link>
+            <Link href="/compras-mayoristas"><Ico n="truck" s={16} /> Compras mayoristas</Link>
           </div>
         </div>
       )}

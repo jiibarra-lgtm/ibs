@@ -1,3 +1,4 @@
+import { Ico } from "@/components/Icon";
 import Link from "next/link";
 import { site, waLink } from "@/lib/site";
 import { getCategorias, getDestacados, getProductos } from "@/lib/catalog";
@@ -52,12 +53,12 @@ export default async function Home() {
           <h1>Fabricamos y distribuimos <em>limpieza institucional</em></h1>
           <ul className="hf-chips">
             {maxEscala > 0 && <li>Hasta −{maxEscala}% por cantidad</li>}
-            {envioGratis.activo && <li>🚚 Envío gratis desde ${envioGratis.minimo.toLocaleString("es-AR")}</li>}
+            {envioGratis.activo && <li><Ico n="truck" s={15} /> Envío gratis desde ${envioGratis.minimo.toLocaleString("es-AR")}</li>}
             <li>Reparto propio en 24–48 hs</li>
           </ul>
           <div className="hero-ctas">
             <Link className="btn btn-gold btn-lg btn-shine" href="/productos">Ver catálogo</Link>
-            <Link className="btn btn-glass btn-lg" href="/#ofertas">🔥 Descuentos del mes</Link>
+            <Link className="btn btn-glass btn-lg" href="/#ofertas"><Ico n="flame" s={18} /> Descuentos del mes</Link>
           </div>
         </div>
       </section>
@@ -98,28 +99,6 @@ export default async function Home() {
         </section>
       )}
 
-      {/* OFERTA DEL MES */}
-      {on("ofertaDelMes") && ofertaDelMes.activa && ofertas.length > 0 && (
-        <section className="section offer" id="ofertas">
-          <div className="wrap">
-            <div className="offer-head reveal">
-              <div>
-                <span className="pill pill-hot">🔥 Oferta del mes · −{ofertaDelMes.off}%</span>
-                <h2 className="section-title">{ofertaDelMes.titulo}</h2>
-                <p className="lead">{ofertaDelMes.bajada}</p>
-              </div>
-              <div className="offer-timer">
-                <span>Termina en</span>
-                <Countdown hasta={ofertaDelMes.hasta} />
-              </div>
-            </div>
-            <div className="grid">
-              {ofertas.map((p) => <ProductCard key={p.slug} p={p} categoriaNombre={nombres[p.categoria]} />)}
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* CATEGORÍAS */}
       {on("categorias") && (
       <section className="section" id="categorias">
@@ -143,103 +122,26 @@ export default async function Home() {
       </section>
       )}
 
-      {/* SOLUCIONES POR TIPO DE CLIENTE */}
-      <section className="section section--white">
-        <div className="wrap">
-          <div className="head reveal">
-            <p className="eyebrow">Soluciones por rubro</p>
-            <h2 className="section-title">Lo que necesita cada institución</h2>
-          </div>
-          <div className="rubros">
-            {[
-              { href: "/insumos-de-limpieza-para-hospitales", t: "Hospitales y clínicas", d: "Alcohol, guantes, bolsas rojas y de óbito", ic: "M12 4v16M4 12h16" },
-              { href: "/insumos-de-limpieza-para-gastronomia", t: "Gastronomía", d: "Desengrasante, bobinas y guantes", ic: "M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10" },
-              { href: "/proveedor-de-limpieza-para-consorcios", t: "Consorcios", d: "Lavandina, bolsas y limpieza de palieres", ic: "M4 21V5l8-3 8 3v16M9 21v-5h6v5M9 9h.01M15 9h.01M9 13h.01M15 13h.01" },
-              { href: "/productos-de-limpieza-industrial", t: "Industrias", d: "Desengrasantes, guantes y carros", ic: "M3 21V10l6 4V10l6 4V6l6 4v11Z" },
-              { href: "/insumos-de-limpieza-para-empresas", t: "Oficinas y empresas", d: "Papeles, higiene de manos y comodato", ic: "M4 7h16v13H4zM9 7V4h6v3" },
-              { href: "/insumos-de-limpieza-para-hoteles", t: "Hoteles", d: "Carros de hotelería y amenities de higiene", ic: "M3 18v-6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6M3 18h18M3 21v-3m18 3v-3M7 9V6h4v3" },
-              { href: "/insumos-de-limpieza-para-escuelas", t: "Escuelas", d: "Papel jumbo, jabón y dispensers", ic: "m12 4 10 5-10 5L2 9zM6 11v5c3 2 9 2 12 0v-5" },
-              { href: "/insumos-de-limpieza-para-organismos-publicos", t: "Organismos públicos", d: "BAC, Convenios Marco y COMPR.AR", ic: "M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-6 10 6Z" },
-            ].map((r, i) => (
-              <Link key={r.href} href={r.href} className="rubro reveal" style={{ transitionDelay: `${i * 50}ms` }}>
-                <span className="rubro-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={r.ic} /></svg></span>
-                <b>{r.t}</b><small>{r.d}</small>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* EN ACCIÓN: video */}
-      <section className="ev">
-        <div className="wrap ev-grid">
-          <div className="ev-media reveal reveal-left">
-            <LazyVideo className="ev-video" src="/video/limpieza.mp4" poster="/video/limpieza-poster.webp" label="Persona limpiando una oficina con mopa e insumos de Ibarra Insumos" />
-            <span className="ev-tag">Limpieza profesional</span>
-          </div>
-          <div className="ev-copy reveal">
-            <p className="eyebrow">Para oficinas, escuelas, clínicas y consorcios</p>
-            <h2 className="section-title">Productos que se notan <em>en cada rincón</em></h2>
-            <p>Químicos concentrados, papeles para baños de alto tránsito y equipamiento pensado para quien limpia todos los días. Todo directo de fábrica y con entrega en 24–48 hs.</p>
-            <ul className="ev-list">
-              <li>Concentrados que rinden más por litro</li>
-              <li>Stock permanente para no quedarte sin nada</li>
-              <li>Kits armados por rubro con descuento</li>
-            </ul>
-            <div className="hero-ctas">
-              <Link className="btn btn-gold btn-shine" href="/kits">Ver kits por rubro</Link>
-              <Link className="btn btn-glass" href="/productos">Ver catálogo</Link>
+      {/* OFERTA DEL MES */}
+      {on("ofertaDelMes") && ofertaDelMes.activa && ofertas.length > 0 && (
+        <section className="section offer" id="ofertas">
+          <div className="wrap">
+            <div className="offer-head reveal">
+              <div>
+                <span className="pill pill-hot"><Ico n="flame" s={14} /> Oferta del mes · −{ofertaDelMes.off}%</span>
+                <h2 className="section-title">{ofertaDelMes.titulo}</h2>
+                <p className="lead">{ofertaDelMes.bajada}</p>
+              </div>
+              <div className="offer-timer">
+                <span>Termina en</span>
+                <Countdown hasta={ofertaDelMes.hasta} />
+              </div>
+            </div>
+            <div className="grid">
+              {ofertas.map((p) => <ProductCard key={p.slug} p={p} categoriaNombre={nombres[p.categoria]} />)}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* COMBOS */}
-      {on("combos") && (
-      <section className="section section--white" id="combos">
-        <div className="wrap">
-          <div className="head reveal">
-            <p className="eyebrow">Kits por rubro</p>
-            <h2 className="section-title">Kits listos según tu rubro</h2>
-            <p className="lead">Cocina, restaurante, fábrica, baño, comercio, salud y más: todo en un solo pedido, con descuento incluido.</p>
-          </div>
-          <div className="kit-rubros reveal">
-            {Array.from(new Set(kits.map((k) => k.rubro))).map((r) => {
-              const k = kits.find((x) => x.rubro === r)!;
-              return <Link key={r} href="/kits" className="kit-rubro-chip"><span>{k.icono}</span>{r}</Link>;
-            })}
-          </div>
-          <div className="kits">{kitViews.map((k) => <KitCard key={k.slug} k={k} />)}</div>
-          <div style={{ textAlign: "center", marginTop: 28 }}><Link className="btn btn-primary btn-lg btn-shine" href="/kits">Ver los {kits.length} kits →</Link></div>
-        </div>
-      </section>
-      )}
-
-      {/* ESCALAS + CUPONES */}
-      {on("descuentos") && (
-      <section className="section section--teal deals" id="descuentos">
-        <div className="wrap">
-          <div className="head reveal">
-            <p className="eyebrow">Más llevás, menos pagás</p>
-            <h2 className="section-title">Descuentos por cantidad en todo el catálogo</h2>
-            <p className="lead">Se aplican solos en tu cotización según las unidades de cada producto.</p>
-          </div>
-          <div className="tiers">
-            {escalas.filter((e) => e.off > 0).map((e, i) => (
-              <div key={e.label} className={`tier reveal ${e.tag ? "tier--hot" : ""}`} style={{ transitionDelay: `${i * 90}ms` }}>
-                {e.tag && <span className="tier-tag">{e.tag}</span>}
-                <span className="tier-q">Desde {e.min} u.</span>
-                <b>−{e.off}%</b>
-                <div className="tier-bar"><i style={{ width: `${(e.off / Math.max(...escalas.map((x) => x.off))) * 100}%` }} /></div>
-              </div>
-            ))}
-          </div>
-          <h3 className="reveal" style={{ margin: "48px 0 18px", fontSize: "1.3rem" }}>🏷️ Cupones vigentes</h3>
-          <div className="coupons">
-            {cuponesVisibles.map((c) => <CouponCard key={c.code} {...c} />)}
-          </div>
-        </div>
-      </section>
+        </section>
       )}
 
       {/* DESTACADOS */}
@@ -273,6 +175,33 @@ export default async function Home() {
 
       <Marquee items={garantias} />
 
+      {/* SOLUCIONES POR TIPO DE CLIENTE */}
+      <section className="section section--white">
+        <div className="wrap">
+          <div className="head reveal">
+            <p className="eyebrow">Soluciones por rubro</p>
+            <h2 className="section-title">Lo que necesita cada institución</h2>
+          </div>
+          <div className="rubros">
+            {[
+              { href: "/insumos-de-limpieza-para-hospitales", t: "Hospitales y clínicas", d: "Alcohol, guantes, bolsas rojas y de óbito", ic: "M12 4v16M4 12h16" },
+              { href: "/insumos-de-limpieza-para-gastronomia", t: "Gastronomía", d: "Desengrasante, bobinas y guantes", ic: "M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10" },
+              { href: "/proveedor-de-limpieza-para-consorcios", t: "Consorcios", d: "Lavandina, bolsas y limpieza de palieres", ic: "M4 21V5l8-3 8 3v16M9 21v-5h6v5M9 9h.01M15 9h.01M9 13h.01M15 13h.01" },
+              { href: "/productos-de-limpieza-industrial", t: "Industrias", d: "Desengrasantes, guantes y carros", ic: "M3 21V10l6 4V10l6 4V6l6 4v11Z" },
+              { href: "/insumos-de-limpieza-para-empresas", t: "Oficinas y empresas", d: "Papeles, higiene de manos y comodato", ic: "M4 7h16v13H4zM9 7V4h6v3" },
+              { href: "/insumos-de-limpieza-para-hoteles", t: "Hoteles", d: "Carros de hotelería y amenities de higiene", ic: "M3 18v-6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6M3 18h18M3 21v-3m18 3v-3M7 9V6h4v3" },
+              { href: "/insumos-de-limpieza-para-escuelas", t: "Escuelas", d: "Papel jumbo, jabón y dispensers", ic: "m12 4 10 5-10 5L2 9zM6 11v5c3 2 9 2 12 0v-5" },
+              { href: "/insumos-de-limpieza-para-organismos-publicos", t: "Organismos públicos", d: "BAC, Convenios Marco y COMPR.AR", ic: "M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-6 10 6Z" },
+            ].map((r, i) => (
+              <Link key={r.href} href={r.href} className="rubro reveal" style={{ transitionDelay: `${i * 50}ms` }}>
+                <span className="rubro-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={r.ic} /></svg></span>
+                <b>{r.t}</b><small>{r.d}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CÓMO COMPRAR: de principio a fin */}
       {on("comoComprar") && (
       <section className="section section--white">
@@ -298,11 +227,83 @@ export default async function Home() {
           </ol>
           <div className="pf-help reveal">
             <span>¿Necesitás una mano?</span>
-            <a className="btn btn-wa btn-shine" href={waLink("Hola! Necesito ayuda con mi pedido.")} target="_blank" rel="noopener">💬 Hablá con Ibarra →</a>
+            <a className="btn btn-wa btn-shine" href={waLink("Hola! Necesito ayuda con mi pedido.")} target="_blank" rel="noopener"><Ico n="msg" s={18} /> Hablá con Ibarra →</a>
           </div>
         </div>
       </section>
       )}
+
+      {/* ESCALAS + CUPONES */}
+      {on("descuentos") && (
+      <section className="section section--teal deals" id="descuentos">
+        <div className="wrap">
+          <div className="head reveal">
+            <p className="eyebrow">Más llevás, menos pagás</p>
+            <h2 className="section-title">Descuentos por cantidad en todo el catálogo</h2>
+            <p className="lead">Se aplican solos en tu cotización según las unidades de cada producto.</p>
+          </div>
+          <div className="tiers">
+            {escalas.filter((e) => e.off > 0).map((e, i) => (
+              <div key={e.label} className={`tier reveal ${e.tag ? "tier--hot" : ""}`} style={{ transitionDelay: `${i * 90}ms` }}>
+                {e.tag && <span className="tier-tag">{e.tag}</span>}
+                <span className="tier-q">Desde {e.min} u.</span>
+                <b>−{e.off}%</b>
+                <div className="tier-bar"><i style={{ width: `${(e.off / Math.max(...escalas.map((x) => x.off))) * 100}%` }} /></div>
+              </div>
+            ))}
+          </div>
+          <h3 className="reveal" style={{ margin: "48px 0 18px", fontSize: "1.3rem", display: "flex", alignItems: "center", gap: 8 }}><Ico n="tag" s={20} /> Cupones vigentes</h3>
+          <div className="coupons">
+            {cuponesVisibles.map((c) => <CouponCard key={c.code} {...c} />)}
+          </div>
+        </div>
+      </section>
+      )}
+
+      {/* COMBOS */}
+      {on("combos") && (
+      <section className="section section--white" id="combos">
+        <div className="wrap">
+          <div className="head reveal">
+            <p className="eyebrow">Kits por rubro</p>
+            <h2 className="section-title">Kits listos según tu rubro</h2>
+            <p className="lead">Cocina, restaurante, fábrica, baño, comercio, salud y más: todo en un solo pedido, con descuento incluido.</p>
+          </div>
+          <div className="kit-rubros reveal">
+            {Array.from(new Set(kits.map((k) => k.rubro))).map((r) => {
+              const k = kits.find((x) => x.rubro === r)!;
+              return <Link key={r} href="/kits" className="kit-rubro-chip"><span>{k.icono}</span>{r}</Link>;
+            })}
+          </div>
+          <div className="kits">{kitViews.map((k) => <KitCard key={k.slug} k={k} />)}</div>
+          <div style={{ textAlign: "center", marginTop: 28 }}><Link className="btn btn-primary btn-lg btn-shine" href="/kits">Ver los {kits.length} kits →</Link></div>
+        </div>
+      </section>
+      )}
+
+      {/* EN ACCIÓN: video */}
+      <section className="ev">
+        <div className="wrap ev-grid">
+          <div className="ev-media reveal reveal-left">
+            <LazyVideo className="ev-video" src="/video/limpieza.mp4" poster="/video/limpieza-poster.webp" label="Persona limpiando una oficina con mopa e insumos de Ibarra Insumos" />
+            <span className="ev-tag">Limpieza profesional</span>
+          </div>
+          <div className="ev-copy reveal">
+            <p className="eyebrow">Para oficinas, escuelas, clínicas y consorcios</p>
+            <h2 className="section-title">Productos que se notan <em>en cada rincón</em></h2>
+            <p>Químicos concentrados, papeles para baños de alto tránsito y equipamiento pensado para quien limpia todos los días. Todo directo de fábrica y con entrega en 24–48 hs.</p>
+            <ul className="ev-list">
+              <li>Concentrados que rinden más por litro</li>
+              <li>Stock permanente para no quedarte sin nada</li>
+              <li>Kits armados por rubro con descuento</li>
+            </ul>
+            <div className="hero-ctas">
+              <Link className="btn btn-gold btn-shine" href="/kits">Ver kits por rubro</Link>
+              <Link className="btn btn-glass" href="/productos">Ver catálogo</Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* VENTAJAS */}
       {on("ventajas") && (
@@ -384,9 +385,9 @@ export default async function Home() {
         <div className="wrap">
           <div className="head reveal"><p className="eyebrow">Gratis</p><h2 className="section-title">Herramientas para tu institución</h2></div>
           <div className="tools">
-            <div className="tool reveal"><span className="ic">🖨️</span><h3>Carteles para baños</h3><p>Personalizá un cartel con el nombre de tu empresa y descargalo listo para imprimir.</p><Link className="btn btn-primary btn-sm" href="/herramientas/carteles">Crear cartel</Link></div>
-            <div className="tool reveal"><span className="ic">🏷️</span><h3>Etiquetas para dispensers</h3><p>Diseñá la etiqueta con tu marca y pedila junto con tus dispensers.</p><Link className="btn btn-primary btn-sm" href="/herramientas/etiquetas">Diseñar etiqueta</Link></div>
-            <div className="tool reveal"><span className="ic">🔗</span><h3>Compatibilidad</h3><p>Fijate qué recarga va con cada dispenser antes de pedir.</p><Link className="btn btn-primary btn-sm" href="/compatibilidad">Consultar</Link></div>
+            <div className="tool reveal"><span className="ic"><Ico n="print" s={28} /></span><h3>Carteles para baños</h3><p>Personalizá un cartel con el nombre de tu empresa y descargalo listo para imprimir.</p><Link className="btn btn-primary btn-sm" href="/herramientas/carteles">Crear cartel</Link></div>
+            <div className="tool reveal"><span className="ic"><Ico n="tag" s={28} /></span><h3>Etiquetas para dispensers</h3><p>Diseñá la etiqueta con tu marca y pedila junto con tus dispensers.</p><Link className="btn btn-primary btn-sm" href="/herramientas/etiquetas">Diseñar etiqueta</Link></div>
+            <div className="tool reveal"><span className="ic"><Ico n="link" s={28} /></span><h3>Compatibilidad</h3><p>Fijate qué recarga va con cada dispenser antes de pedir.</p><Link className="btn btn-primary btn-sm" href="/compatibilidad">Consultar</Link></div>
           </div>
         </div>
       </section>
@@ -414,7 +415,7 @@ export default async function Home() {
             <p className="eyebrow">Preguntas frecuentes</p>
             <h2 className="section-title">Todo lo que necesitás saber</h2>
             <p className="lead">¿Te quedó alguna duda? Escribinos y te respondemos al toque.</p>
-            <a className="btn btn-wa btn-sm" style={{ marginTop: 16 }} href={waLink("Hola! Tengo una consulta.")} target="_blank" rel="noopener">💬 Hacer una consulta</a>
+            <a className="btn btn-wa btn-sm" style={{ marginTop: 16 }} href={waLink("Hola! Tengo una consulta.")} target="_blank" rel="noopener"><Ico n="msg" s={16} /> Hacer una consulta</a>
           </div>
           <div className="faq reveal">
             {faqs.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
@@ -456,10 +457,10 @@ export default async function Home() {
             <h2 className="section-title">Hablemos</h2>
             <p className="lead" style={{ marginBottom: 24 }}>Contanos qué necesitás y te pasamos precios y disponibilidad en el día.</p>
             <div className="contact-list">
-              <div className="contact-item"><span className="ic">💬</span><div><small>WhatsApp</small><a href={waLink()} target="_blank" rel="noopener">{site.phoneDisplay}</a></div></div>
-              <div className="contact-item"><span className="ic">✉️</span><div><small>Email</small><a href={`mailto:${site.email}`}>{site.email}</a></div></div>
-              <div className="contact-item"><span className="ic">🕗</span><div><small>Horario</small>{site.hours}</div></div>
-              <div className="contact-item"><span className="ic">🚚</span><div><small>Cobertura</small>{site.coverage.join(" · ")}</div></div>
+              <div className="contact-item"><span className="ic"><Ico n="msg" s={20} /></span><div><small>WhatsApp</small><a href={waLink()} target="_blank" rel="noopener">{site.phoneDisplay}</a></div></div>
+              <div className="contact-item"><span className="ic"><Ico n="mail" s={20} /></span><div><small>Email</small><a href={`mailto:${site.email}`}>{site.email}</a></div></div>
+              <div className="contact-item"><span className="ic"><Ico n="clock" s={20} /></span><div><small>Horario</small>{site.hours}</div></div>
+              <div className="contact-item"><span className="ic"><Ico n="truck" s={20} /></span><div><small>Cobertura</small>{site.coverage.join(" · ")}</div></div>
             </div>
             <iframe className="map" title="Zona de cobertura" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
               src="https://www.google.com/maps?q=Parque+Avellaneda,+Buenos+Aires&z=11&output=embed" />

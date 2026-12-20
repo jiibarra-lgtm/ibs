@@ -1,5 +1,6 @@
 "use client";
 import { CompareButton, FavButton, MarcarVisto } from "./Listas";
+import { Ico } from "./Icon";
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
@@ -76,8 +77,8 @@ export function ProductView(props: { slug: string; nombre: string; imagenes: str
         {props.children}
         <PackSelector slug={props.slug} nombre={props.nombre} imagen={props.imagenes[0]} precio={props.precio} extra={props.extra} />
         <div className="pdp-actions">
-          <a className="btn btn-wa" href={waLink(`Hola! Quiero consultar por ${props.nombre}`)} target="_blank" rel="noopener">💬 Consultar por WhatsApp</a>
-          <button className="btn btn-sm" style={{ color: "var(--teal)" }} onClick={share}>📤 Compartir</button>
+          <a className="btn btn-wa" href={waLink(`Hola! Quiero consultar por ${props.nombre}`)} target="_blank" rel="noopener"><Ico n="msg" s={18} /> Consultar por WhatsApp</a>
+          <button className="btn btn-sm" style={{ color: "var(--teal)" }} onClick={share}><Ico n="share" s={16} /> Compartir</button>
           <FavButton slug={props.slug} nombre={props.nombre} className="con-texto-fav" />
           <CompareButton slug={props.slug} nombre={props.nombre} conTexto />
         </div>
@@ -94,6 +95,6 @@ export function ProductView(props: { slug: string; nombre: string; imagenes: str
   );
 }
 
-export function PrintButton({ label = "🖨️ Imprimir / Guardar PDF" }: { label?: string }) {
-  return <button className="btn btn-primary no-print" onClick={() => window.print()}>{label}</button>;
+export function PrintButton({ label = "Imprimir / Guardar PDF" }: { label?: string }) {
+  return <button className="btn btn-primary no-print" onClick={() => window.print()}><Ico n="print" s={17} /> {label}</button>;
 }

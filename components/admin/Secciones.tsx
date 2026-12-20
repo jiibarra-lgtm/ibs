@@ -404,15 +404,36 @@ export function Plantillas({ sb, ok, img, nombre, inicial }: { sb: SupabaseClien
 type PedidoAdmin = PedidoT & { id: number; nota_interna: string | null };
 const PAGO_EST: Record<string, string> = { pendiente: "Pendiente", pagado: "Pagado", rechazado: "Rechazado", devuelto: "Devuelto" };
 
-export function Pedidos({ sb, ok }: { sb: SupabaseClient; ok: (m: string) => void }) {
+/** Exporta pedidos a un CSV que Excel abre directo (separador ; y acentos OK). */
+function exportarPedidos(lista: PedidoAdmin[]) {
+  const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const cab = ["Número", "Fecha", "Estado", "Pago", "Medio de pago", "Cliente", "Empresa", "CUIT", "Factura", "Email", "Teléfono", "Zona", "Dirección", "Localidad", "CP", "Horario", "Cupón", "Programado", "Productos", "Unidades", "Detalle", "Observaciones", "Nota interna"];
+  const filas = lista.map((x) => [
+    x.numero, new Date(x.created_at).toLocaleString("es-AR"), ESTADOS_PEDIDO[x.estado] ?? x.estado, PAGO_EST[x.pago_estado] ?? x.pago_estado,
+    MEDIOS_PAGO[x.pago_medio as keyof typeof MEDIOS_PAGO]?.label ?? x.pago_medio,
+    x.cliente.nombre, (x.cliente as { empresa?: string }).empresa ?? "", x.cliente.cuit ?? "", x.cliente.factura ?? "", x.cliente.email, x.cliente.telefono,
+    ZONAS_ENTREGA[x.entrega.zona as keyof typeof ZONAS_ENTREGA]?.label ?? x.entrega.zona, x.entrega.direccion, x.entrega.localidad ?? "", x.entrega.cp ?? "", x.entrega.horario ?? "",
+    x.cupon ?? "", x.programado ?? "", x.items.length, x.items.reduce((a, i) => a + (i.cantidad || 0), 0),
+    x.items.map((i) => `${i.cantidad} x ${i.nombre}${i.sku ? ` (${i.sku})` : ""}`).join(" | "), x.observaciones ?? "", x.nota_interna ?? "",
+  ]);
+  const csv = "\uFEFF" + [cab, ...filas].map((f) => f.map(esc).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `pedidos-ibarra-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+export function Pedidos({ sb, ok, recargar = 0 }: { sb: SupabaseClient; ok: (m: string) => void; recargar?: number }) {
   const [lista, setLista] = useState<PedidoAdmin[] | null>(null);
   const [filtro, setFiltro] = useState("activos");
+  const [busca, setBusca] = useState("");
+  const [notif, setNotif] = useState<string>(() => (typeof Notification !== "undefined" ? Notification.permission : "unsupported"));
   const cargar = useCallback(async () => {
     const { data, error } = await sb.from("pedidos").select("*").order("created_at", { ascending: false }).limit(500);
     if (error) ok("No se pudieron leer los pedidos: " + error.message);
     setLista((data as PedidoAdmin[]) ?? []);
   }, [sb, ok]);
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { cargar(); }, [cargar, recargar]);
 
   async function cambiar(id: number, cambios: Partial<PedidoAdmin>) {
     const { error } = await sb.from("pedidos").update({ ...cambios, updated_at: new Date().toISOString() }).eq("id", id);
@@ -420,12 +441,17 @@ export function Pedidos({ sb, ok }: { sb: SupabaseClient; ok: (m: string) => voi
     else setLista((l) => l?.map((x) => (x.id === id ? { ...x, ...cambios } : x)) ?? null);
   }
 
-  const vis = (lista ?? []).filter((x) => filtro === "todos" || (filtro === "activos" ? !["entregado", "cancelado"].includes(x.estado) : x.estado === filtro));
+  const qn = busca.trim().toLowerCase();
+  const vis = (lista ?? []).filter((x) => filtro === "todos" || (filtro === "activos" ? !["entregado", "cancelado"].includes(x.estado) : x.estado === filtro))
+    .filter((x) => !qn || [x.numero, x.cliente.nombre, x.cliente.email, x.cliente.telefono, x.cliente.cuit, x.entrega.direccion, x.entrega.localidad, ...x.items.map((i) => i.nombre)].some((v) => v?.toLowerCase().includes(qn)));
   return (
     <>
       <PageHead title="Pedidos" desc="Pedidos hechos desde “Finalizar pedido” en la web. Cada cambio de estado queda guardado.">
+        {notif === "default" && <button className="ad-btn ad-btn--ghost" onClick={async () => setNotif(await Notification.requestPermission())}>🔔 Activar avisos</button>}
+        <button className="ad-btn ad-btn--ghost" disabled={!vis.length} onClick={() => exportarPedidos(vis)}>⬇ Exportar a Excel</button>
         <button className="ad-btn ad-btn--ghost" onClick={cargar}>Actualizar</button>
       </PageHead>
+      <input className="ad-ped-busca" type="search" placeholder="Buscar por número, cliente, CUIT, teléfono, dirección o producto…" value={busca} onChange={(e) => setBusca(e.target.value)} />
       <div className="ad-seg">
         {[["activos", "Activos"], ["todos", "Todos"], ...Object.entries(ESTADOS_PEDIDO)].map(([k, v]) => (
           <button key={k} className={filtro === k ? "on" : ""} onClick={() => setFiltro(k)}>{v} ({(lista ?? []).filter((x) => k === "todos" || (k === "activos" ? !["entregado", "cancelado"].includes(x.estado) : x.estado === k)).length})</button>

@@ -99,6 +99,34 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
   const pName = (s: string) => productos.find((p) => p.slug === s)?.nombre ?? s;
   const go = (s: Sec) => { setSec(s); setMenu(false); window.scrollTo(0, 0); };
 
+  /* Pedidos nuevos: contador en el menú + aviso en vivo cuando entra uno */
+  const [nuevos, setNuevos] = useState(0);
+  const [pedVer, setPedVer] = useState(0);
+  useEffect(() => {
+    const contar = async () => {
+      const { count } = await sb.from("pedidos").select("id", { count: "exact", head: true }).eq("estado", "nuevo");
+      setNuevos(count ?? 0);
+    };
+    contar();
+    const canal = sb.channel("pedidos-admin")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "pedidos" }, (msg) => {
+        const n = (msg.new as { numero?: string; cliente?: { nombre?: string } }) ?? {};
+        ok(`🔔 Entró el pedido ${n.numero ?? ""}${n.cliente?.nombre ? ` de ${n.cliente.nombre}` : ""}`);
+        try {
+          const ac = new AudioContext();
+          [0, 0.18].forEach((d, i) => { const o = ac.createOscillator(); const g = ac.createGain(); o.frequency.value = i ? 1175 : 880; g.gain.setValueAtTime(0.18, ac.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d + 0.25); o.connect(g).connect(ac.destination); o.start(ac.currentTime + d); o.stop(ac.currentTime + d + 0.26); });
+        } catch {}
+        try { if ("Notification" in window && Notification.permission === "granted") new Notification("Nuevo pedido " + (n.numero ?? ""), { body: n.cliente?.nombre ?? "Pedido desde la web", icon: "/img/marca/isotipo.webp" }); } catch {}
+        contar(); setPedVer((v) => v + 1);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "pedidos" }, () => contar())
+      .subscribe();
+    const iv = setInterval(contar, 120000);
+    return () => { sb.removeChannel(canal); clearInterval(iv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sb]);
+  useEffect(() => { document.title = (nuevos ? `(${nuevos}) ` : "") + "Panel · Ibarra Insumos"; }, [nuevos]);
+
   useEffect(() => {
     const h = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); } };
     window.addEventListener("beforeunload", h);
@@ -199,6 +227,7 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
               {g.items.map((it) => (
                 <button key={it.id} className={sec === it.id ? "on" : ""} onClick={() => go(it.id)}>
                   <Icon n={it.icon} /> {it.label}
+                  {it.id === "pedidos" && nuevos > 0 && <span className="ad-nav-badge">{nuevos}</span>}
                 </button>
               ))}
             </div>
@@ -711,7 +740,7 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
           )}
 
           {/* ───────── COTIZACIONES / ANALÍTICA / USUARIOS ───────── */}
-          {sec === "pedidos" && <Pedidos sb={sb} ok={ok} />}
+          {sec === "pedidos" && <Pedidos sb={sb} ok={ok} recargar={pedVer} />}
           {sec === "cotizaciones" && <Cotizaciones sb={sb} ok={ok} />}
           {sec === "analitica" && <Analitica sb={sb} nombres={Object.fromEntries(productos.map((p) => [p.slug, p.nombre]))} />}
           {sec === "usuarios" && <Usuarios sb={sb} email={email} ok={ok} />}

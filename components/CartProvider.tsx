@@ -1,5 +1,6 @@
 "use client";
 import { useObjetos, type ListaGuardada } from "./Listas";
+import { Ico } from "./Icon";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { site, waLink } from "@/lib/site";
@@ -245,13 +246,13 @@ function CartDrawer() {
       <div className={`overlay ${open ? "open" : ""}`} onClick={() => setOpen(false)} />
       <aside className={`drawer ${open ? "open" : ""}`} aria-hidden={!open} aria-label="Lista de cotización">
         <div className="drawer-head">
-          <h3>🛒 Tu cotización <small style={{ opacity: .7, fontWeight: 400 }}>({count} u.)</small></h3>
-          <button aria-label="Cerrar" onClick={() => setOpen(false)} style={{ fontSize: "1.3rem" }}>✕</button>
+          <h3><Ico n="cart" s={20} /> Tu cotización <small style={{ opacity: .7, fontWeight: 400 }}>({count} u.)</small></h3>
+          <button aria-label="Cerrar" onClick={() => setOpen(false)} style={{ display: "grid", placeItems: "center" }}><Ico n="x" s={22} /></button>
         </div>
         <div className="drawer-body" data-lenis-prevent>
           {lines.length === 0 ? (
             <div className="empty" style={{ marginTop: 20 }}>
-              <p style={{ fontSize: "2rem" }}>🧾</p>
+              <p style={{ color: "var(--teal)", opacity: .5 }}><Ico n="receipt" s={40} /></p>
               <p><b>Tu lista está vacía.</b></p>
               <p className="note">Agregá productos o kits, o pegá tu lista en la <a href="/carga-rapida" style={{ textDecoration: "underline" }}>carga rápida</a>.</p>
             </div>
@@ -288,17 +289,17 @@ function CartDrawer() {
             {envioGratis.activo && (totales.conPrecio ? (
               <div className="envio">
                 {totales.neto >= envioGratis.minimo
-                  ? <span>🚚 <b>¡Tenés envío gratis!</b></span>
-                  : <span>🚚 Te faltan <b>{fmt(envioGratis.minimo - totales.neto)}</b> para el envío gratis</span>}
+                  ? <span><Ico n="truck" s={16} /> <b>¡Tenés envío gratis!</b></span>
+                  : <span><Ico n="truck" s={16} /> Te faltan <b>{fmt(envioGratis.minimo - totales.neto)}</b> para el envío gratis</span>}
                 <i style={{ width: `${Math.min(100, (totales.neto / envioGratis.minimo) * 100)}%` }} />
               </div>
             ) : (
-              <div className="envio"><span>🚚 <b>Envío gratis</b> en compras desde {fmt(envioGratis.minimo)} (CABA y GBA)</span></div>
+              <div className="envio"><span><Ico n="truck" s={16} /> <b>Envío gratis</b> en compras desde {fmt(envioGratis.minimo)} (CABA y GBA)</span></div>
             ))}
             {cupon ? (
               <div className="cupon-ok">
-                <span>🏷️ <b>{cupon.code}</b> · −{cupon.off}% adicional</span>
-                <button onClick={quitarCupon} aria-label="Quitar cupón">✕</button>
+                <span><Ico n="tag" s={15} /> <b>{cupon.code}</b> · −{cupon.off}% adicional</span>
+                <button onClick={quitarCupon} aria-label="Quitar cupón"><Ico n="x" s={15} /></button>
               </div>
             ) : (
               <form className="cupon-form" onSubmit={submitCupon}>
@@ -318,7 +319,7 @@ function CartDrawer() {
             <div className={`prog ${programado.activo ? "on" : ""}`}>
               <label className="prog-h">
                 <input type="checkbox" checked={programado.activo} onChange={(e) => setProgramado({ ...programado, activo: e.target.checked })} />
-                <span><b>🔁 Recibir este pedido de forma programada</b><small>Te lo preparamos y entregamos solo, sin volver a pedir. <a href="/pedido-programado" target="_blank">Cómo funciona</a></small></span>
+                <span><b><Ico n="repeat" s={15} /> Recibir este pedido de forma programada</b><small>Te lo preparamos y entregamos solo, sin volver a pedir. <a href="/pedido-programado" target="_blank">Cómo funciona</a></small></span>
               </label>
               {programado.activo && (
                 <div className="prog-opts">
@@ -338,7 +339,7 @@ function CartDrawer() {
             <a className="btn btn-primary btn-block btn-shine" href="/checkout" onClick={() => setOpen(false)}>Finalizar pedido →</a>
             <button className="btn btn-wa btn-block" onClick={enviar}>{programado.activo ? "Enviar pedido programado por WhatsApp" : "Enviar cotización por WhatsApp"}</button>
             <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-              <button className="btn btn-sm btn-outline" onClick={share}>🔗 Compartir mi carrito</button>
+              <button className="btn btn-sm btn-outline" onClick={share}><Ico n="link" s={15} /> Compartir mi carrito</button>
               <GuardarLista />
               <button className="btn btn-sm" style={{ color: "var(--muted)" }} onClick={clear}>Vaciar lista</button>
             </div>
@@ -359,6 +360,6 @@ function GuardarLista() {
       if (!nombre) return;
       listas.poner({ id: crypto.randomUUID(), nombre: nombre.slice(0, 60), fecha: new Date().toISOString(), items: lines.filter((l) => !l.kit).map((l) => ({ slug: l.slug, cantidad: l.cantidad })) }, "id");
       toast("💾 Lista guardada en Mis favoritos");
-    }}>💾 Guardar lista</button>
+    }}><Ico n="save" s={15} /> Guardar lista</button>
   );
 }
