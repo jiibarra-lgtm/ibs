@@ -155,7 +155,8 @@ export function PromoPopup({ cfg, ofertas, eventos, destacadosPop = [] }: { cfg:
   const { aplicarCupon } = useCart();
 
   useEffect(() => {
-    if (path.startsWith("/admin")) return;
+    // Nunca interrumpir la compra: sin pop-up en checkout, pedido, carga rápida, carrito compartido ni admin.
+    if (/^\/(admin|checkout|pedido|carga-rapida|carrito-compartido|ficha|favoritos|comparar)/.test(path)) return;
     const activo = eventoActivo(eventos) as EventoView | null;
     const e = activo && activo.popup.activo ? activo : null;
     if (!e && !cfg.activo) return;

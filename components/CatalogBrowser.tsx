@@ -17,6 +17,20 @@ const ORDENES: { v: Orden; l: string }[] = [
   { v: "za", l: "Nombre Z–A" },
 ];
 const FACETAS: (keyof Atributos)[] = ["medida", "litros", "color", "material"];
+/** Filtros que tienen sentido en cada categoría (no se muestran atributos irrelevantes). */
+const FACETAS_POR_CAT: Record<string, (keyof Atributos)[]> = {
+  papeles: ["medida", "color"],
+  "bolsas-de-residuos": ["medida", "color", "material"],
+  "bolsas-de-obito": ["medida", "color"],
+  dispensers: ["material", "color"],
+  limpieza: ["litros"],
+  "limpieza-institucional": ["litros", "color"],
+  higiene: ["litros"],
+  descartables: ["material", "color"],
+  "cestos-de-residuos": ["litros", "color"],
+  "carros-de-limpieza": ["litros"],
+};
+const facetasDe = (cat: string) => FACETAS_POR_CAT[cat] ?? FACETAS;
 const FACETA_LABEL: Record<string, string> = { medida: "Medida", litros: "Presentación", color: "Color", material: "Material" };
 
 export default function CatalogBrowser({ productos, categorias, inicial = "todos" }: {
@@ -29,7 +43,18 @@ export default function CatalogBrowser({ productos, categorias, inicial = "todos
   const [soloOferta, setSoloOferta] = useState(false);
   const [atr, setAtr] = useState<Partial<Record<keyof Atributos, string>>>({});
   const [drawer, setDrawer] = useState(false);
-  useEffect(() => { const v = new URLSearchParams(location.search).get("q"); if (v) setQ(v.slice(0, 60)); }, []);
+  useEffect(() => {
+    const u = new URLSearchParams(location.search);
+    const v = u.get("q"); if (v) setQ(v.slice(0, 60));
+    const o = u.get("orden"); if (o) setOrden(o as Orden);
+  }, []);
+  // Conserva búsqueda y orden en la URL (volver atrás no pierde el estado). No cambia la URL canónica.
+  useEffect(() => {
+    const u = new URL(location.href);
+    q.trim() ? u.searchParams.set("q", q.trim()) : u.searchParams.delete("q");
+    orden !== "recomendados" ? u.searchParams.set("orden", orden) : u.searchParams.delete("orden");
+    if (u.href !== location.href) history.replaceState(history.state, "", u.href);
+  }, [q, orden]);
   useEffect(() => { setAtr({}); }, [cat]);
 
   const nombres = useMemo(() => Object.fromEntries(categorias.map((c) => [c.slug, c.nombre])), [categorias]);
@@ -42,6 +67,7 @@ export default function CatalogBrowser({ productos, categorias, inicial = "todos
   const items: (ItemBusqueda & { p: Producto })[] = useMemo(() => productos.map((p) => ({
     p, slug: p.slug, nombre: p.nombre, descripcion: p.descripcion, categoria: p.categoria, categoriaNombre: nombres[p.categoria] ?? "",
     imagen: p.imagenes[0], detalle: p.detalle, usos: p.usos, subcategoria: p.subcategoria, fabricacionPropia: p.fabricacionPropia,
+    sku: p.sku, marca: p.marca, presentacion: p.presentacion,
   })), [productos, nombres]);
 
   // 1) búsqueda + categoría
@@ -53,13 +79,13 @@ export default function CatalogBrowser({ productos, categorias, inicial = "todos
   // 2) facetas disponibles según lo que queda
   const facetas = useMemo(() => {
     const out: { k: keyof Atributos; vals: [string, number][] }[] = [];
-    for (const k of FACETAS) {
+    for (const k of facetasDe(cat)) {
       const m = new Map<string, number>();
       base.forEach((x) => { const v = info.get(x.slug)!.atr[k]; if (v !== undefined) { const s = atrValor(k, v); m.set(s, (m.get(s) ?? 0) + 1); } });
       if (m.size >= 2) out.push({ k, vals: [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "es", { numeric: true })) });
     }
     return out;
-  }, [base, info]);
+  }, [base, info, cat]);
 
   // 3) filtros + orden
   const lista = useMemo(() => {

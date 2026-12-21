@@ -1,3 +1,4 @@
+import { Ico } from "@/components/Icon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,10 +47,10 @@ export default async function ProductoPage({ params }: Props) {
     "@context": "https://schema.org", "@type": "Product",
     name: p.nombre, description: p.descripcion, category: c?.nombre,
     image: p.imagenes.map(absUrl),
-    brand: { "@type": "Brand", name: site.name },
-    sku: p.slug, url: `${site.url}/producto/${p.slug}`,
+    brand: { "@type": "Brand", name: p.marca || site.name },
+    sku: p.sku || p.slug, url: `${site.url}/producto/${p.slug}`,
     ...(p.fabricacionPropia ? { manufacturer: { "@type": "Organization", name: site.name } } : {}),
-    ...(typeof p.precio === "number" ? { offers: { "@type": "Offer", price: p.precio, priceCurrency: "ARS", availability: "https://schema.org/InStock", url: `${site.url}/producto/${p.slug}`, seller: { "@type": "Organization", name: site.name } } } : {}),
+    ...(typeof p.precio === "number" ? { offers: { "@type": "Offer", price: p.precio, priceCurrency: "ARS", availability: p.disponibilidad === "sin_stock" ? "https://schema.org/OutOfStock" : p.disponibilidad === "consultar" ? "https://schema.org/LimitedAvailability" : "https://schema.org/InStock", url: `${site.url}/producto/${p.slug}`, seller: { "@type": "Organization", name: site.name } } } : {}),
   };
   const faqs = [
     ...(c?.faqs ?? []),
@@ -74,9 +75,9 @@ export default async function ProductoPage({ params }: Props) {
           <nav className="crumbs" style={{ color: "var(--muted)", marginBottom: 20 }} aria-label="Migas">
             <Link href="/">Inicio</Link> / <Link href="/productos">Productos</Link> / {c && <><Link href={`/productos/${c.slug}`}>{c.nombre}</Link> / </>}<span>{p.nombre}</span>
           </nav>
-          <ProductView slug={p.slug} nombre={p.nombre} imagenes={p.imagenes} precio={p.precio} extra={comp[0] ? { slug: comp[0].slug, nombre: comp[0].nombre, imagen: comp[0].imagenes[0] } : undefined}>
+          <ProductView presentacion={p.presentacion} slug={p.slug} nombre={p.nombre} imagenes={p.imagenes} precio={p.precio} extra={comp[0] ? { slug: comp[0].slug, nombre: comp[0].nombre, imagen: comp[0].imagenes[0] } : undefined}>
             {p.badge && <span className="b b-gold" style={{ marginBottom: 8, display: "inline-block", marginRight: 6 }}>{p.badge}</span>}
-            {p.fabricacionPropia && <span className="b b-fab" style={{ marginBottom: 8, display: "inline-block" }}>🏭 Fabricación propia</span>}
+            {p.fabricacionPropia && <span className="b b-fab" style={{ marginBottom: 8, display: "inline-flex", alignItems: "center", gap: 4 }}><Ico n="factory" s={13} /> Fabricación propia</span>}
             <span className="card-cat" style={{ display: "block" }}>{c?.nombre}{p.subcategoria ? ` · ${p.subcategoria}` : ""}</span>
             <h1>{p.nombre}</h1>
             <p className="desc">{p.descripcion}</p>

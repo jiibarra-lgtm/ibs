@@ -50,7 +50,7 @@ export default function PedidoVista({ token }: { token: string }) {
         </header>
         {!p.precios_confirmados && <p className="pv-pend">Presupuesto pendiente de confirmación: los precios finales, con los descuentos por cantidad, se confirman antes de la entrega.</p>}
         <div className="pv-grid">
-          <div><h3>Cliente</h3><p>{p.cliente.nombre}<br />{p.cliente.email} · {p.cliente.telefono}{p.cliente.cuit && <><br />CUIT {p.cliente.cuit}</>}<br />{p.cliente.condicion_iva}{p.cliente.factura && ` · Factura ${p.cliente.factura}`}</p></div>
+          <div><h3>Cliente</h3><p>{p.cliente.empresa && <><b>{p.cliente.empresa}</b><br /></>}{p.cliente.nombre}<br />{p.cliente.email} · {p.cliente.telefono}{p.cliente.cuit && <><br />CUIT {p.cliente.cuit}</>}<br />{p.cliente.condicion_iva}{p.cliente.factura && ` · Factura ${p.cliente.factura}`}</p></div>
           <div><h3>Entrega</h3><p>{zona}<br />{p.entrega.direccion}{p.entrega.localidad && `, ${p.entrega.localidad}`}{p.entrega.cp && ` (${p.entrega.cp})`}{p.entrega.horario && <><br />{p.entrega.horario}</>}</p></div>
           <div><h3>Pago</h3><p>{medio}<br />Estado: {p.pago_estado === "pagado" ? "Pagado" : "Pendiente"}</p></div>
         </div>

@@ -47,30 +47,9 @@ export function Marquee({ items, variant = "gold" }: { items: string[]; variant?
   );
 }
 
-/** Número que cuenta hacia arriba al aparecer */
-export function CountUp({ to, prefix = "", suffix = "", duration = 1400 }: { to: number; prefix?: string; suffix?: string; duration?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) { setN(to); return; }
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const tick = (t: number) => {
-        const p = Math.min(1, (t - t0) / duration);
-        setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [to, duration]);
-  return <span ref={ref}>{prefix}{n.toLocaleString("es-AR")}{suffix}</span>;
+/** Cifra fija: se muestra el valor real desde el primer render (sin arrancar en 0). */
+export function CountUp({ to, prefix = "", suffix = "" }: { to: number; prefix?: string; suffix?: string; duration?: number }) {
+  return <span>{prefix}{to.toLocaleString("es-AR")}{suffix}</span>;
 }
 
 /** Cuenta regresiva de la oferta del mes */
@@ -100,9 +79,12 @@ export function Countdown({ hasta }: { hasta: string }) {
 }
 
 /** Selector de packs en la ficha de producto: "Llevando X" con descuento por cantidad y complemento opcional */
-export function PackSelector({ slug, nombre, imagen, precio, extra }: { slug: string; nombre: string; imagen: string; precio?: number; extra?: { slug: string; nombre: string; imagen: string } }) {
+export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { slug: string; nombre: string; imagen: string; precio?: number; extra?: { slug: string; nombre: string; imagen: string }; unidad?: string }) {
   const { add, setOpen } = useCart();
-  const [sel, setSel] = useState(Math.min(2, escalas.length - 1));
+  // Arranca en 1 unidad: la cantidad la decide el cliente, nunca se preselecciona un pack grande.
+  const [cant, setCant] = useState(1);
+  const sel = escalas.reduce((acc, x, i) => (cant >= x.min ? i : acc), 0);
+  const setSel = (i: number) => setCant(escalas[i].min);
   const [conExtra, setConExtra] = useState(false);
   const mes = ofertaPara(slug);
   const e = escalas[sel];
@@ -117,7 +99,7 @@ export function PackSelector({ slug, nombre, imagen, precio, extra }: { slug: st
   }, []);
   const agregar = () => {
     flyToCart(document.querySelector<HTMLImageElement>(".gallery-main img"));
-    add({ slug, nombre, imagen, precio }, e.min);
+    add({ slug, nombre, imagen, precio }, cant);
     if (conExtra && extra) add({ slug: extra.slug, nombre: extra.nombre, imagen: extra.imagen }, 1);
     setTimeout(() => setOpen(true), 650);
   };
@@ -154,12 +136,21 @@ export function PackSelector({ slug, nombre, imagen, precio, extra }: { slug: st
           <span><b>+ Sumá {extra.nombre}</b><small>Va perfecto con este producto</small></span>
         </label>
       )}
+      <div className="pk-qty">
+        <label htmlFor={`cant-${slug}`}>Cantidad{unidad ? <small> · se vende por {unidad}</small> : <small> · unidades</small>}</label>
+        <div className="qty-box">
+          <button type="button" aria-label="Restar uno" onClick={() => setCant((c) => Math.max(1, c - 1))}>−</button>
+          <input id={`cant-${slug}`} type="number" inputMode="numeric" min={1} max={9999} value={cant}
+            onChange={(ev) => setCant(Math.max(1, Math.min(9999, Math.floor(Number(ev.target.value) || 1))))} />
+          <button type="button" aria-label="Sumar uno" onClick={() => setCant((c) => Math.min(9999, c + 1))}>+</button>
+        </div>
+      </div>
       <button ref={btnRef} className="btn btn-primary btn-block btn-lg btn-shine pk-cta" onClick={agregar}>
-        Agregar {e.min} {e.min === 1 ? "unidad" : "u."}{conExtra && extra ? " + complemento" : ""}{off ? ` · −${off}%` : ""}
+        Agregar {cant} {cant === 1 ? "unidad" : "u."}{conExtra && extra ? " + complemento" : ""}{off ? ` · −${off}%` : ""}
       </button>
       <div className={`sticky-buy ${sticky ? "show" : ""}`} aria-hidden={!sticky}>
         <img src={imagen} alt="" />
-        <div><b>{nombre}</b><span>Llevando {e.min}{off ? ` · −${off}%` : ""}</span></div>
+        <div><b>{nombre}</b><span>{cant} u.{off ? ` · −${off}%` : ""}</span></div>
         <button className="btn btn-primary btn-sm btn-shine" onClick={agregar} tabIndex={sticky ? 0 : -1}>Agregar</button>
       </div>
       <p className="note" style={{ textAlign: "center" }}>El descuento se aplica solo en tu cotización. Podés cambiar la cantidad después.</p>

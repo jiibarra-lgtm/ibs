@@ -8,6 +8,7 @@ export type ItemBusqueda = {
   slug: string; nombre: string; descripcion: string; categoria: string; categoriaNombre: string;
   imagen: string; fabricacionPropia?: boolean; destacado?: boolean; precio?: number; orden?: number;
   detalle?: string; usos?: string[]; subcategoria?: string | null;
+  sku?: string; marca?: string; presentacion?: string;
 };
 
 export const norm = (s: string) =>
@@ -61,7 +62,7 @@ export function expandir(q: string): string[] {
 }
 
 function texto(p: ItemBusqueda) {
-  return norm(`${p.nombre} ${p.categoriaNombre} ${p.subcategoria ?? ""} ${p.descripcion} ${p.detalle ?? ""} ${(p.usos ?? []).join(" ")}`);
+  return norm(`${p.nombre} ${p.sku ?? ""} ${p.marca ?? ""} ${p.presentacion ?? ""} ${p.categoriaNombre} ${p.subcategoria ?? ""} ${p.descripcion} ${p.detalle ?? ""} ${(p.usos ?? []).join(" ")}`);
 }
 
 /** Puntaje de coincidencia (0 = no coincide). */
@@ -71,6 +72,7 @@ export function puntaje(p: ItemBusqueda, q: string): number {
   const todo = texto(p);
   const palabras = todo.split(" ");
   let best = 0;
+  if (p.sku && norm(p.sku) === norm(q)) return 500; // SKU exacto: primero siempre
   for (const c of consultas) {
     if (!c) continue;
     let s = 0;
@@ -104,8 +106,8 @@ export function atributos(p: Pick<ItemBusqueda, "nombre" | "descripcion" | "deta
   const t = norm(`${p.nombre} ${p.descripcion ?? ""} ${p.detalle ?? ""}`).replace(/,/g, ".");
   const n = norm(p.nombre).replace(/,/g, ".");
   const a: Atributos = {};
-  const m = n.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*(cm|m)?\b/) || t.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*(cm|m)\b/);
-  if (m) a.medida = `${m[1].replace(".", ",")} x ${m[2].replace(".", ",")}${m[3] ? ` ${m[3]}` : ""}`;
+  const m = n.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*(cm|m)\b/) || t.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*(cm|m)\b/);
+  if (m) a.medida = `${m[1].replace(".", ",")} x ${m[2].replace(".", ",")} ${m[3]}`;
   const l = n.match(/(\d+(?:\.\d+)?)\s*(l|lt|lts|litro|litros)\b/) || t.match(/(\d+(?:\.\d+)?)\s*(lts|litros)\b/);
   if (l) a.litros = parseFloat(l[1]);
   const c = COLORES.find((k) => new RegExp(`\\b${k}\\b`).test(n));

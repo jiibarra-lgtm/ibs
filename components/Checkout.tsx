@@ -9,7 +9,7 @@ import { envioGratis } from "@/lib/promos";
 import { site, waLink } from "@/lib/site";
 import { track } from "@/lib/seo/track";
 
-type Datos = { nombre: string; email: string; telefono: string; cuit: string; factura: "A" | "B"; condicion_iva: string };
+type Datos = { nombre: string; empresa?: string; tipo?: string; email: string; telefono: string; cuit: string; factura: "A" | "B"; condicion_iva: string };
 type Entrega = { zona: keyof typeof ZONAS_ENTREGA | ""; direccion: string; localidad: string; provincia: string; cp: string; horario: string };
 const PASOS = ["Tus datos", "Entrega", "Pago", "Revisión"];
 const GUARDADO = "ibarra-checkout";
@@ -78,7 +78,7 @@ export default function Checkout() {
         idem, pago_medio: pago,
         observaciones: [obs.trim(), envio.estado === "ok" ? `Envío cotizado con Andreani en la web: ${fmt(envio.total!)} (CP ${e.cp})` : ""].filter(Boolean).join("\n") || null, cupon: cupon?.code ?? null,
         programado: programado.activo ? `${FRECUENCIAS[programado.frecuencia]} · ${MOMENTOS[programado.momento]}` : null,
-        cliente: { ...d, provincia: undefined },
+        cliente: { ...d, tipo: d.tipo ?? "empresa", empresa: (d.tipo ?? "empresa") === "consumidor" ? undefined : d.empresa, provincia: undefined },
         entrega: { ...e, provincia: e.zona === "caba" ? "CABA" : e.zona === "otra" ? e.provincia : "Buenos Aires" },
         items: lines.filter((l) => !l.kit).map((l) => ({ slug: l.slug, cantidad: l.cantidad })),
       });
@@ -117,7 +117,16 @@ export default function Checkout() {
         {paso === 0 && (
           <fieldset className="co-card">
             <legend>Tus datos</legend>
-            <div className="field"><label htmlFor="co-n">Nombre o razón social *</label><input id="co-n" autoComplete="organization" value={d.nombre} onChange={(x) => setD({ ...d, nombre: x.target.value })} /></div>
+            <div className="field">
+              <label>Comprás como</label>
+              <div className="co-seg co-seg--4">{([["empresa", "Empresa"], ["institucion", "Institución"], ["revendedor", "Revendedor"], ["consumidor", "Particular"]] as const).map(([k, v]) => (
+                <button key={k} type="button" className={(d.tipo ?? "empresa") === k ? "on" : ""} onClick={() => setD({ ...d, tipo: k })}>{v}</button>
+              ))}</div>
+            </div>
+            <div className="form-row">
+              <div className="field"><label htmlFor="co-n">Nombre y apellido *</label><input id="co-n" autoComplete="name" value={d.nombre} onChange={(x) => setD({ ...d, nombre: x.target.value })} /></div>
+              {(d.tipo ?? "empresa") !== "consumidor" && <div className="field"><label htmlFor="co-rs">Razón social</label><input id="co-rs" autoComplete="organization" value={d.empresa ?? ""} onChange={(x) => setD({ ...d, empresa: x.target.value })} /></div>}
+            </div>
             <div className="form-row">
               <div className="field"><label htmlFor="co-e">Email *</label><input id="co-e" type="email" inputMode="email" autoComplete="email" value={d.email} onChange={(x) => setD({ ...d, email: x.target.value })} /></div>
               <div className="field"><label htmlFor="co-t">Teléfono / WhatsApp *</label><input id="co-t" type="tel" inputMode="tel" autoComplete="tel" placeholder="11 4444 5555" value={d.telefono} onChange={(x) => setD({ ...d, telefono: x.target.value })} /></div>
@@ -194,7 +203,7 @@ export default function Checkout() {
           <div className="co-card">
             <h2 className="co-h">Revisá tu pedido</h2>
             <dl className="co-review">
-              <div><dt>Comprador</dt><dd>{d.nombre}<br />{d.email} · {d.telefono}{d.cuit && <><br />CUIT {d.cuit}</>}<br />Factura {d.factura} · {d.condicion_iva}</dd><button onClick={() => setPaso(0)}>Editar</button></div>
+              <div><dt>Comprador</dt><dd>{d.nombre}{d.empresa && (d.tipo ?? "empresa") !== "consumidor" && <> · {d.empresa}</>}<br />{d.email} · {d.telefono}{d.cuit && <><br />CUIT {d.cuit}</>}<br />Factura {d.factura} · {d.condicion_iva}</dd><button onClick={() => setPaso(0)}>Editar</button></div>
               <div><dt>Entrega</dt><dd>{e.zona && ZONAS_ENTREGA[e.zona].label}<br />{e.direccion}, {e.localidad}{e.cp && ` (${e.cp})`}{e.horario && <><br />{e.horario}</>}</dd><button onClick={() => setPaso(1)}>Editar</button></div>
               <div><dt>Pago</dt><dd>{pago && MEDIOS_PAGO[pago].label}</dd><button onClick={() => setPaso(2)}>Editar</button></div>
             </dl>

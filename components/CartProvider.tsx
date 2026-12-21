@@ -341,6 +341,7 @@ function CartDrawer() {
             <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
               <button className="btn btn-sm btn-outline" onClick={share}><Ico n="link" s={15} /> Compartir mi carrito</button>
               <GuardarLista />
+              <ExportarLista />
               <button className="btn btn-sm" style={{ color: "var(--muted)" }} onClick={clear}>Vaciar lista</button>
             </div>
             <p className="note">Te confirmamos precios con los descuentos aplicados. El pago se coordina después.</p>
@@ -348,6 +349,25 @@ function CartDrawer() {
         )}
       </aside>
     </>
+  );
+}
+
+/** Descarga la lista como planilla (Excel la abre directo). Solo con datos reales: sin precio, queda "a confirmar". */
+function ExportarLista() {
+  const { lines } = useCart();
+  return (
+    <button className="btn btn-sm btn-outline" onClick={() => {
+      const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+      const filas = lines.map((l) => {
+        const pu = typeof l.precio === "number" ? Math.round(l.precio * (1 - l.off / 100)) : null;
+        return [l.nombre, l.cantidad, l.off ? `${l.off}% (${l.motivo})` : "", pu ?? "A confirmar", pu != null ? pu * l.cantidad : "A confirmar", `https://ibarrainsumos.com.ar/producto/${l.slug}`];
+      });
+      const csv = "\uFEFF" + [["Producto", "Cantidad", "Descuento", "Precio unitario", "Subtotal", "Link"], ...filas].map((f) => f.map(esc).join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = `cotizacion-ibarra-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }}><Ico n="receipt" s={15} /> Descargar Excel</button>
   );
 }
 

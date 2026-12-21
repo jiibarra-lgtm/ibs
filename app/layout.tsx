@@ -91,14 +91,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="es-AR" className={fontClasses}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         <style dangerouslySetInnerHTML={{ __html: vars }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([orgLd, webLd]) }} />
       </head>
       <body className={animaciones.activas ? "" : "no-anim"} data-fly={animaciones.productoVuelaAlCarrito ? "1" : "0"}>
+        <a href="#contenido" className="skip-link">Saltar al contenido</a>
         <CartProvider>
           <Header />
           <EventStrip eventos={eventos} />
-          <main>{children}</main>
+          <main id="contenido">{children}</main>
           <Footer />
           <CompareTray />
           <WaFloat />

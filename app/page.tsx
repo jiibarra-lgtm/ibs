@@ -40,7 +40,7 @@ export default async function Home() {
 
       {/* PORTADA: planta y flota propia */}
       <section className="hf">
-        <video className="hf-bg" poster="/img/marca/planta.webp" autoPlay muted loop playsInline preload="auto" aria-label="Vista aérea de la planta de Ibarra Insumos en Parque Avellaneda con la flota de reparto propia">
+        <video className="hf-bg" poster="/img/marca/planta.webp" autoPlay muted loop playsInline preload="metadata" aria-label="Vista aérea de la planta de Ibarra Insumos en Parque Avellaneda con la flota de reparto propia">
           <source src="/video/planta-movil.mp4" type="video/mp4" media="(max-width: 760px)" />
           <source src="/video/planta-hd.mp4" type="video/mp4" />
         </video>
@@ -63,7 +63,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <HeroSlider banners={banners} flotantes={heroImgs} segundos={animaciones.bannerAutoplaySeg} sinH1 />
+      <HeroSlider banners={banners.filter((b) => !/^fabricamos y distribuimos/i.test(b.titulo))} flotantes={heroImgs} segundos={animaciones.bannerAutoplaySeg} sinH1 />
 
       {on("sellos") && sellos.length > 0 && (
         <div className="wrap">

@@ -11,7 +11,7 @@ import type { Apariencia } from "@/lib/promos";
 
 type Evento = { tipo: string; valor: string | null; ruta: string | null; ref: string | null; dispositivo: string | null; sesion: string | null; created_at: string };
 type Item = { slug: string; nombre: string; cantidad: number };
-type Cotizacion = { id: number; items: Item[]; cupon: string | null; programado: string | null; empresa: string | null; zona: string | null; ruta: string | null; estado: string; nota: string | null; created_at: string };
+type Cotizacion = { id: number; items: Item[]; cupon: string | null; programado: string | null; empresa: string | null; zona: string | null; ruta: string | null; estado: string; nota: string | null; created_at: string; motivo_perdida?: string | null; seguimiento?: string | null; contacto?: string | null };
 
 const fecha = (s: string) => new Date(s).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const dia = (d: Date) => d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" });
@@ -183,7 +183,13 @@ export function Analitica({ sb, nombres }: { sb: SupabaseClient; nombres: Record
 }
 
 /* ───────── COTIZACIONES ───────── */
-const ESTADOS: Record<string, string> = { nueva: "🟡 Nueva", respondida: "🔵 Respondida", cerrada: "🟢 Vendida", perdida: "⚪ Perdida" };
+/** Etapas comerciales (embudo de ventas). Las claves viejas se mantienen para no perder historial. */
+const ESTADOS: Record<string, string> = {
+  nueva: "Nueva consulta", respondida: "Contactado", presupuesto: "Presupuesto enviado", negociacion: "En negociación",
+  cerrada: "Venta confirmada", perdida: "Venta perdida", recurrente: "Cliente recurrente",
+};
+const MOTIVOS_PERDIDA = ["Precio", "Plazo de entrega", "Sin stock", "No respondió", "Compró en otro lado", "Producto que no tenemos", "Otro"];
+const ABIERTAS = ["nueva", "respondida", "presupuesto", "negociacion"];
 
 export function Cotizaciones({ sb, ok }: { sb: SupabaseClient; ok: (m: string) => void }) {
   const [lista, setLista] = useState<Cotizacion[] | null>(null);
@@ -206,16 +212,31 @@ export function Cotizaciones({ sb, ok }: { sb: SupabaseClient; ok: (m: string) =
     else setLista((l) => l?.filter((c) => c.id !== id) ?? null);
   }
 
-  const vis = (lista ?? []).filter((c) => filtro === "todas" || c.estado === filtro);
+  const hoy = new Date().toISOString().slice(0, 10);
+  const vis = (lista ?? []).filter((c) => filtro === "todas" || (filtro === "abiertas" ? ABIERTAS.includes(c.estado) : filtro === "seguir" ? !!c.seguimiento && c.seguimiento <= hoy && ABIERTAS.includes(c.estado) : c.estado === filtro));
   const cuenta = (e: string) => (lista ?? []).filter((c) => c.estado === e).length;
+  const cerradas = cuenta("cerrada") + cuenta("recurrente");
+  const decididas = cerradas + cuenta("perdida");
+  const motivos = (lista ?? []).filter((c) => c.estado === "perdida" && c.motivo_perdida).reduce<Record<string, number>>((m, c) => ({ ...m, [c.motivo_perdida!]: (m[c.motivo_perdida!] ?? 0) + 1 }), {});
 
   return (
     <>
       <PageHead title="Cotizaciones" desc="Cada vez que un cliente toca “Enviar cotización por WhatsApp”, queda registrada acá.">
         <button className="ad-btn ad-btn--ghost" onClick={cargar}>Actualizar</button>
       </PageHead>
+      {lista && lista.length > 0 && (
+        <div className="ad-crm-kpis">
+          <div><b>{(lista ?? []).filter((c) => ABIERTAS.includes(c.estado)).length}</b><span>Abiertas</span></div>
+          <div><b>{(lista ?? []).filter((c) => c.seguimiento && c.seguimiento <= hoy && ABIERTAS.includes(c.estado)).length}</b><span>Para seguir hoy</span></div>
+          <div><b>{cerradas}</b><span>Ventas</span></div>
+          <div><b>{decididas ? Math.round((cerradas / decididas) * 100) : 0}%</b><span>Tasa de cierre</span></div>
+          {Object.keys(motivos).length > 0 && <div className="ad-crm-mot"><span>Por qué se pierden:</span> {Object.entries(motivos).sort((a, b) => b[1] - a[1]).map(([k, v]) => <em key={k}>{k} ({v})</em>)}</div>}
+        </div>
+      )}
       <div className="ad-seg">
         <button className={filtro === "todas" ? "on" : ""} onClick={() => setFiltro("todas")}>Todas ({lista?.length ?? 0})</button>
+        <button className={filtro === "abiertas" ? "on" : ""} onClick={() => setFiltro("abiertas")}>Abiertas</button>
+        <button className={filtro === "seguir" ? "on" : ""} onClick={() => setFiltro("seguir")}>Para seguir hoy</button>
         {Object.entries(ESTADOS).map(([k, v]) => <button key={k} className={filtro === k ? "on" : ""} onClick={() => setFiltro(k)}>{v} ({cuenta(k)})</button>)}
       </div>
       {!lista ? <Card><p className="ad-an-vacio">Cargando…</p></Card> : vis.length === 0 ? (
@@ -228,6 +249,11 @@ export function Cotizaciones({ sb, ok }: { sb: SupabaseClient; ok: (m: string) =
             {c.cupon && <span className="ad-cot-tag">🏷️ {c.cupon}</span>}
             {c.programado && <span className="ad-cot-tag">🔁 {c.programado}</span>}
             {c.ruta && <span className="ad-cot-tag">Desde {c.ruta}</span>}
+          </div>
+          <div className="ad-crm-row">
+            <label>Contacto<input defaultValue={c.contacto ?? ""} placeholder="Nombre, teléfono o mail" onBlur={(e) => { if ((e.target.value || null) !== (c.contacto ?? null)) cambiar(c.id, { contacto: e.target.value || null }); }} /></label>
+            <label>Próximo seguimiento<input type="date" value={c.seguimiento ?? ""} onChange={(e) => cambiar(c.id, { seguimiento: e.target.value || null })} /></label>
+            {c.estado === "perdida" && <label>Motivo<select value={c.motivo_perdida ?? ""} onChange={(e) => cambiar(c.id, { motivo_perdida: e.target.value || null })}><option value="">Elegí…</option>{MOTIVOS_PERDIDA.map((m) => <option key={m}>{m}</option>)}</select></label>}
           </div>
           <textarea placeholder="Nota interna (precio pasado, quién respondió, etc.)" defaultValue={c.nota ?? ""} rows={2}
             onBlur={(e) => { if ((e.target.value || null) !== c.nota) cambiar(c.id, { nota: e.target.value || null }); }} />
@@ -401,17 +427,17 @@ export function Plantillas({ sb, ok, img, nombre, inicial }: { sb: SupabaseClien
 
 /* ───────── PEDIDOS (checkout de la web) ───────── */
 
-type PedidoAdmin = PedidoT & { id: number; nota_interna: string | null };
+type PedidoAdmin = PedidoT & { id: number; nota_interna: string | null; seguimiento?: string | null; motivo_perdida?: string | null; origen?: string };
 const PAGO_EST: Record<string, string> = { pendiente: "Pendiente", pagado: "Pagado", rechazado: "Rechazado", devuelto: "Devuelto" };
 
 /** Exporta pedidos a un CSV que Excel abre directo (separador ; y acentos OK). */
 function exportarPedidos(lista: PedidoAdmin[]) {
   const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-  const cab = ["Número", "Fecha", "Estado", "Pago", "Medio de pago", "Cliente", "Empresa", "CUIT", "Factura", "Email", "Teléfono", "Zona", "Dirección", "Localidad", "CP", "Horario", "Cupón", "Programado", "Productos", "Unidades", "Detalle", "Observaciones", "Nota interna"];
+  const cab = ["Número", "Fecha", "Estado", "Pago", "Medio de pago", "Cliente", "Razón social", "CUIT", "Factura", "Email", "Teléfono", "Zona", "Dirección", "Localidad", "CP", "Horario", "Cupón", "Programado", "Productos", "Unidades", "Detalle", "Observaciones", "Nota interna"];
   const filas = lista.map((x) => [
     x.numero, new Date(x.created_at).toLocaleString("es-AR"), ESTADOS_PEDIDO[x.estado] ?? x.estado, PAGO_EST[x.pago_estado] ?? x.pago_estado,
     MEDIOS_PAGO[x.pago_medio as keyof typeof MEDIOS_PAGO]?.label ?? x.pago_medio,
-    x.cliente.nombre, (x.cliente as { empresa?: string }).empresa ?? "", x.cliente.cuit ?? "", x.cliente.factura ?? "", x.cliente.email, x.cliente.telefono,
+    x.cliente.nombre, x.cliente.empresa ?? "", x.cliente.cuit ?? "", x.cliente.factura ?? "", x.cliente.email, x.cliente.telefono,
     ZONAS_ENTREGA[x.entrega.zona as keyof typeof ZONAS_ENTREGA]?.label ?? x.entrega.zona, x.entrega.direccion, x.entrega.localidad ?? "", x.entrega.cp ?? "", x.entrega.horario ?? "",
     x.cupon ?? "", x.programado ?? "", x.items.length, x.items.reduce((a, i) => a + (i.cantidad || 0), 0),
     x.items.map((i) => `${i.cantidad} x ${i.nombre}${i.sku ? ` (${i.sku})` : ""}`).join(" | "), x.observaciones ?? "", x.nota_interna ?? "",
@@ -471,6 +497,8 @@ export function Pedidos({ sb, ok, recargar = 0 }: { sb: SupabaseClient; ok: (m: 
             </label>
             <span className="ad-cot-tag">{MEDIOS_PAGO[x.pago_medio as keyof typeof MEDIOS_PAGO]?.label ?? x.pago_medio}</span>
             <span className="ad-cot-tag">{ZONAS_ENTREGA[x.entrega.zona as keyof typeof ZONAS_ENTREGA]?.label ?? x.entrega.zona}</span>
+            {x.cliente.empresa && <span className="ad-cot-tag"><b>{x.cliente.empresa}</b></span>}
+            {x.cliente.tipo && <span className="ad-cot-tag">{({ empresa: "Empresa", institucion: "Institución", revendedor: "Revendedor", consumidor: "Particular" } as Record<string, string>)[x.cliente.tipo] ?? x.cliente.tipo}</span>}
             {x.cliente.cuit && <span className="ad-cot-tag">CUIT {x.cliente.cuit} · Factura {x.cliente.factura}</span>}
           </div>
           <p className="ad-an-vacio">{x.entrega.direccion}{x.entrega.localidad && `, ${x.entrega.localidad}`}{x.entrega.cp && ` (${x.entrega.cp})`}{x.entrega.horario && ` — ${x.entrega.horario}`}</p>
@@ -480,6 +508,10 @@ export function Pedidos({ sb, ok, recargar = 0 }: { sb: SupabaseClient; ok: (m: 
             {x.programado && <span className="ad-cot-tag">🔁 {x.programado}</span>}
           </div>
           {x.observaciones && <p><b>Observaciones del cliente:</b> {x.observaciones}</p>}
+          <div className="ad-crm-row">
+            <label>Próximo seguimiento<input type="date" value={x.seguimiento ?? ""} onChange={(e) => cambiar(x.id, { seguimiento: e.target.value || null })} /></label>
+            {x.estado === "cancelado" && <label>Motivo<select value={x.motivo_perdida ?? ""} onChange={(e) => cambiar(x.id, { motivo_perdida: e.target.value || null })}><option value="">Elegí…</option>{MOTIVOS_PERDIDA.map((m) => <option key={m}>{m}</option>)}</select></label>}
+          </div>
           <textarea placeholder="Nota interna (no la ve el cliente)" defaultValue={x.nota_interna ?? ""} rows={2}
             onBlur={(e) => { if ((e.target.value || null) !== x.nota_interna) cambiar(x.id, { nota_interna: e.target.value || null }); }} />
           <div className="ad-chips">

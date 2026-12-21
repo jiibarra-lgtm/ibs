@@ -4,7 +4,7 @@ import { SB_KEY, SB_URL } from "@/lib/supabase";
 export type PedidoItem = { slug: string; nombre: string; sku: string | null; cantidad: number; disponibilidad: string; precio_unit: number | null };
 export type Pedido = {
   numero: string; token: string; estado: string; pago_estado: string; pago_medio: string;
-  cliente: { nombre: string; email: string; telefono: string; cuit?: string | null; condicion_iva?: string; factura?: string };
+  cliente: { nombre: string; empresa?: string | null; tipo?: string | null; email: string; telefono: string; cuit?: string | null; condicion_iva?: string; factura?: string };
   entrega: { zona: string; direccion: string; localidad?: string; provincia?: string; cp?: string; horario?: string };
   items: PedidoItem[]; cupon: string | null; programado: string | null; observaciones: string | null;
   subtotal: number | null; descuento: number | null; envio: number | null; total: number | null; precios_confirmados: boolean;

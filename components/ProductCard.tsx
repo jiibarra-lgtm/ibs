@@ -13,7 +13,7 @@ export default function ProductCard({ p, categoriaNombre }: { p: Producto; categ
   const inCart = has(p.slug);
   const mes = ofertaPara(p.slug);
   return (
-    <article className="card reveal">
+    <article className="card">
       <div className="card-tools no-print"><FavButton slug={p.slug} nombre={p.nombre} /><CompareButton slug={p.slug} nombre={p.nombre} /></div>
       <Link href={`/producto/${p.slug}`} className="card-img" aria-label={p.nombre}>
         <div className="card-badges">
