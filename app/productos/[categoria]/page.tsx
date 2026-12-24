@@ -44,7 +44,7 @@ export default async function CategoriaPage({ params }: Props) {
       <section className="page-head">
         <div className="wrap">
           <nav className="crumbs" aria-label="Migas"><Link href="/">Inicio</Link> / <Link href="/productos">Productos</Link> / <span>{c.nombre}</span></nav>
-          <h1>{c.icono} {c.nombre}</h1>
+          <h1>{c.nombre}</h1>
           <p>{c.descripcion}</p>
         </div>
       </section>

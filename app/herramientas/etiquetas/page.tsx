@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <section className="page-head"><div className="wrap"><h1>🏷️ Etiquetas personalizadas</h1><p>Mirá cómo queda la etiqueta con tu marca y pedila junto con tus dispensers.</p></div></section>
+      <section className="page-head"><div className="wrap"><h1>Etiquetas personalizadas</h1><p>Mirá cómo queda la etiqueta con tu marca y pedila junto con tus dispensers.</p></div></section>
       <section className="section" style={{ paddingTop: 36 }}><div className="wrap"><EtiquetaGenerator /></div></section>
     </>
   );

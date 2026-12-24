@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <section className="page-head no-print"><div className="wrap"><h1>🖨️ Generador de carteles</h1><p>Elegí un modelo, poné el nombre de tu empresa e imprimilo en A4.</p></div></section>
+      <section className="page-head no-print"><div className="wrap"><h1>Generador de carteles</h1><p>Elegí un modelo, poné el nombre de tu empresa e imprimilo en A4.</p></div></section>
       <section className="section" style={{ paddingTop: 36 }}><div className="wrap"><CartelGenerator /></div></section>
     </>
   );

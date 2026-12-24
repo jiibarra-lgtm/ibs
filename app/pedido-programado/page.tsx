@@ -21,7 +21,7 @@ export default function Page() {
       <section className="page-head kits-head">
         <div className="wrap">
           <nav className="crumbs"><Link href="/">Inicio</Link> / <span>Pedido programado</span></nav>
-          <h1>🔁 Pedido programado</h1>
+          <h1>Pedido programado</h1>
           <p>Para instituciones que compran lo mismo todos los meses: lo armás una vez y te lo entregamos solo.</p>
           <div className="kits-perks"><span>Sin volver a pedir</span><span>Mismos descuentos por cantidad</span><span>Cambiás o pausás cuando quieras</span></div>
         </div>

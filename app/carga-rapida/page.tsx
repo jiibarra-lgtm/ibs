@@ -16,7 +16,7 @@ export default async function Page() {
       <section className="page-head kits-head">
         <div className="wrap">
           <nav className="crumbs"><Link href="/">Inicio</Link> / <span>Carga rápida</span></nav>
-          <h1>⚡ Carga rápida</h1>
+          <h1>Carga rápida</h1>
           <p>¿Ya tenés tu lista? Pegala tal cual (de WhatsApp, Excel o un mail) y la convertimos en una cotización en segundos.</p>
         </div>
       </section>

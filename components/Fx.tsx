@@ -31,7 +31,7 @@ export function AnnouncementBar() {
   return (
     <div className="announce no-print" aria-label="Novedades">
       <div className="announce-track">
-        {items.map((a, i) => <span key={i} aria-hidden={i >= anuncios.length}>{a}</span>)}
+        {items.map((a, i) => <span key={i} aria-hidden={i >= anuncios.length}>{a.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+\s*/u, "")}</span>)}
       </div>
     </div>
   );
@@ -42,7 +42,7 @@ export function Marquee({ items, variant = "gold" }: { items: string[]; variant?
   const all = [...items, ...items, ...items];
   return (
     <div className={`band band-${variant}`} aria-hidden>
-      <div className="band-track">{all.map((t, i) => <span key={i}>{t}<i>✦</i></span>)}</div>
+      <div className="band-track">{all.map((t, i) => <span key={i} aria-hidden={i >= items.length}>{t}<i aria-hidden>✦</i></span>)}</div>
     </div>
   );
 }
@@ -107,7 +107,7 @@ export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { 
   const fmt = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
   return (
     <div className="packs">
-      <p className="packs-rule"><span>{mes ? `🔥 Oferta del mes −${mes}%` : "Más llevás, menos pagás"}</span></p>
+      <p className="packs-rule"><span>{mes ? `Oferta del mes −${mes}%` : "Más llevás, menos pagás"}</span></p>
       <div className="packs-list" role="radiogroup" aria-label="Cantidad">
         {escalas.map((x, i) => {
           const o = Math.max(x.off, mes);
@@ -117,7 +117,7 @@ export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { 
               {x.tag && <span className="pk-tag">{x.tag}</span>}
               <span className="pk-img" data-n={pilas}>{Array.from({ length: pilas }).map((_, j) => <img key={j} src={imagen} alt="" aria-hidden="true" />)}</span>
               <span className="pk-txt">
-                <b>Llevando {x.min}{o > 0 && <em>−{o}% OFF{o >= 10 ? " 🔥" : ""}</em>}</b>
+                <b>Llevando {x.min}{o > 0 && <em>−{o}% OFF</em>}</b>
                 <small>{o > 0 ? `Ahorrás el ${o}% en cada unidad` : "Precio de lista"}</small>
               </span>
               <span className="pk-price">

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <section className="page-head"><div className="wrap"><h1>🔗 Compatibilidad de dispensers</h1><p>Elegí tu dispenser y mirá qué recargas le van.</p></div></section>
+      <section className="page-head"><div className="wrap"><h1>Compatibilidad de dispensers</h1><p>Elegí tu dispenser y mirá qué recargas le van.</p></div></section>
       <section className="section" style={{ paddingTop: 36 }}><div className="wrap"><Compatibilidad /></div></section>
     </>
   );

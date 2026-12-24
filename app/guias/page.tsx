@@ -16,7 +16,7 @@ export default async function Guias() {
       <section className="page-head kits-head">
         <div className="wrap">
           <nav className="crumbs"><Link href="/">Inicio</Link> / <span>Guías</span></nav>
-          <h1>📚 Guías de limpieza institucional</h1>
+          <h1>Guías de limpieza institucional</h1>
           <p>Lo que aprendimos en más de 40 años fabricando y distribuyendo insumos, para que compres mejor.</p>
         </div>
       </section>

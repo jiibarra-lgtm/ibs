@@ -17,7 +17,7 @@ export default function Promos() {
       <section className="page-head kits-head">
         <div className="wrap">
           <nav className="crumbs"><Link href="/">Inicio</Link> / <span>Calendario de ofertas</span></nav>
-          <h1>📅 Calendario de ofertas</h1>
+          <h1>Calendario de ofertas</h1>
           <p>Las fechas fuertes del año, con cupón propio y kits en oferta. Suscribite para que te avisemos.</p>
         </div>
       </section>
