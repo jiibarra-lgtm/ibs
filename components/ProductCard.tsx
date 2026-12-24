@@ -29,12 +29,13 @@ export default function ProductCard({ p, categoriaNombre }: { p: Producto; categ
         {p.disponibilidad === "consultar" && <span className="card-stock">Consultar stock</span>}
         <h3><Link href={`/producto/${p.slug}`}>{p.nombre}</Link></h3>
         <p>{p.descripcion}</p>
+        {p.presentacion && <p className="card-pres">{p.presentacion}</p>}
         {typeof p.precio === "number"
           ? <div className="card-price"><b>{fmt(p.precio)}</b><span>hasta −{Math.max(maxOff, mes)}% por cantidad</span></div>
           : <div className="card-vol"><Ico n="tag" s={14} /> Hasta <b>−{Math.max(maxOff, mes)}%</b> por cantidad</div>}
         <div className="card-actions no-print">
           <button className={`btn btn-primary ${inCart ? "added" : ""}`}
-            onClick={(e) => { flyToCart(e.currentTarget.closest(".card")?.querySelector("img") ?? null); add({ slug: p.slug, nombre: p.nombre, imagen: p.imagenes[0], precio: p.precio }); }}>
+            onClick={(e) => { flyToCart(e.currentTarget.closest(".card")?.querySelector("img") ?? null); add({ slug: p.slug, nombre: p.nombre, imagen: p.imagenes[0], precio: p.precio, unidad: p.unidadVenta }); }}>
             {inCart ? "✓ Sumar otro" : "+ Cotizar"}
           </button>
           <a className="btn btn-ghost" style={{ color: "var(--teal)", flex: "0 0 auto" }} aria-label={`Consultar ${p.nombre} por WhatsApp`}

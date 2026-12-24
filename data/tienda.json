@@ -3,7 +3,7 @@
     "activa": true,
     "mensajes": [
       "🏭 Fabricantes y distribuidores: precio directo de fábrica",
-      "🚚 Envío gratis en compras desde $150.000",
+      "🚚 Envío gratis desde $150.000 en CABA y GBA en pedidos elegibles",
       "🚚 Entrega en 24–48 hs en CABA y GBA",
       "🏷️ Hasta 15% OFF comprando por cantidad",
       "🎁 Dispensers en comodato sin costo",
@@ -117,8 +117,7 @@
     {
       "min": 12,
       "off": 10,
-      "label": "x12",
-      "tag": "Más elegido"
+      "label": "x12"
     },
     {
       "min": 24,
@@ -595,7 +594,7 @@
     "destacados": true,
     "comoComprar": true,
     "ventajas": true,
-    "calculadora": true,
+    "calculadora": false,
     "nosotros": true,
     "testimonios": true,
     "herramientas": true,
@@ -863,7 +862,7 @@
   "envioGratis": {
     "activo": true,
     "minimo": 150000,
-    "texto": "Envío gratis en compras desde $150.000 en CABA y GBA"
+    "texto": "Envío gratis desde $150.000 en CABA y GBA en pedidos elegibles"
   },
   "puntos": {
     "activo": true,

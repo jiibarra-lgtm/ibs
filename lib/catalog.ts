@@ -31,6 +31,9 @@ export type Producto = {
   sku?: string;
   marca?: string;
   presentacion?: string;
+  /** Unidad en la que se vende y se cuenta la cantidad (caja, bidón, bulto…) */
+  unidadVenta?: string;
+  excluyeEnvioGratis?: boolean;
   unidadesPorCaja?: number;
   unidadesPorBulto?: number;
   stock?: number;
@@ -71,6 +74,7 @@ type FilaProducto = {
   fabricacion_propia: boolean | null; detalle: string | null; usos: string[] | null; orden: number | null;
   sku?: string | null; marca?: string | null; presentacion?: string | null; unidades_por_caja?: number | null; unidades_por_bulto?: number | null;
   stock?: number | null; disponibilidad?: string | null; compatibles?: string[] | null; alternativos?: string[] | null; peso_kg?: number | null; dimensiones?: string | null;
+  unidad_venta?: string | null; excluye_envio_gratis?: boolean | null;
   producto_imagenes: { imagen_url: string; orden: number | null }[] | null;
 };
 
@@ -89,12 +93,13 @@ const aProducto = (f: FilaProducto): Producto => {
     ...(f.disponibilidad && f.disponibilidad !== "disponible" ? { disponibilidad: f.disponibilidad as Producto["disponibilidad"] } : {}),
     ...(f.compatibles?.length ? { compatibles: f.compatibles } : {}), ...(f.alternativos?.length ? { alternativos: f.alternativos } : {}),
     ...(f.peso_kg ? { pesoKg: Number(f.peso_kg) } : {}), ...(f.dimensiones ? { dimensiones: f.dimensiones } : {}),
+    ...(f.unidad_venta ? { unidadVenta: f.unidad_venta } : {}), ...(f.excluye_envio_gratis ? { excluyeEnvioGratis: true } : {}),
   };
 };
 
 export async function getProductos(o: Opciones = {}): Promise<Producto[]> {
   const filtro = o.todos ? "" : "&visible=eq.true";
-  const filas = await sb<FilaProducto[]>(`productos?select=slug,nombre,descripcion,categoria,subcategoria,imagen_url,visible,destacado,badge,fabricacion_propia,detalle,usos,orden,sku,marca,presentacion,unidades_por_caja,unidades_por_bulto,stock,disponibilidad,compatibles,alternativos,peso_kg,dimensiones,producto_imagenes(imagen_url,orden)&slug=not.is.null${filtro}&order=orden.asc,id.asc`, o);
+  const filas = await sb<FilaProducto[]>(`productos?select=slug,nombre,descripcion,categoria,subcategoria,imagen_url,visible,destacado,badge,fabricacion_propia,detalle,usos,orden,sku,marca,presentacion,unidades_por_caja,unidades_por_bulto,stock,disponibilidad,compatibles,alternativos,peso_kg,dimensiones,unidad_venta,excluye_envio_gratis,producto_imagenes(imagen_url,orden)&slug=not.is.null${filtro}&order=orden.asc,id.asc`, o);
   if (filas && filas.length) return filas.map(aProducto);
   return productosData as Producto[];
 }

@@ -4,6 +4,9 @@
   --teal-3: #e8f0ee;
   --gold: #b08a3a;
   --gold-2: #d9b968;
+  /* Texto dorado accesible: #7d5f1f sobre claro (5,3:1); #d9b66a sobre verde (5,1:1). --gold queda para fondos, bordes e íconos. */
+  --gold-text: #7d5f1f;
+  --gold-on-teal: #d9b66a;
   --cream: #f6f2ea;
   --cream-2: #ece5d6;
   --ink: #17221f;
@@ -1726,3 +1729,45 @@ html:not(.js) .reveal { opacity: 1 !important; transform: none !important; }
 .ad-crm-row input, .ad-crm-row select { padding: 8px 10px; border: 1px solid #dfe5e3; border-radius: 8px; font: inherit; font-size: .9rem; }
 .hf { min-height: min(72vh, 640px); }
 @media (max-width: 760px) { .hf { min-height: min(68vh, 560px); } }
+.qo-falta { border-color: #b4483c !important; background: #fbeceb !important; }
+.qo-need { color: #9a3a30; font-weight: 700; }
+.qo-aviso { margin-top: 8px; font-weight: 600; color: var(--teal); }
+.qo-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+@media (max-width: 640px) { .qo-cta { position: sticky; bottom: 10px; z-index: 5; } }
+.pk-unidad { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .92rem; margin-bottom: 10px; color: var(--ink); }
+.pk-unidad b { color: var(--teal); }
+.li-unidad { font-size: .8rem; color: var(--muted); margin: 2px 0 4px; }
+.card-pres { font-size: .8rem !important; color: var(--teal) !important; font-weight: 600; margin: -2px 0 6px !important; }
+
+/* Contraste AA del dorado como texto (A11Y-01) */
+.eyebrow, .logo-txt span, .cat-tile .go, .card-cat, .nudge, .kit-rubro, .g-feat .go { color: var(--gold-text); }
+.section--teal .eyebrow, .hero .eyebrow, .hf .eyebrow, .page-head .eyebrow, .footer .eyebrow, footer .eyebrow, .section--teal .kit-rubro { color: var(--gold-on-teal); }
+.btn-gold { color: var(--ink); }
+.btn-gold:hover { color: #fff; }
+/* Objetivos táctiles mínimos (TAP-01) */
+.crumbs a, .breadcrumbs a, .bc a { display: inline-block; padding: 6px 2px; }
+.chip, .pill a, .cat-pill, .chips a, .kit-rubro-chip { min-height: 32px; display: inline-flex; align-items: center; }
+.mobile-nav a, .footer a { min-height: 32px; display: inline-flex; align-items: center; }
+.pdp-aviso { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; background: var(--teal-3); border-radius: 10px; padding: 10px 12px; margin-top: 10px; color: var(--ink); }
+.pdp-aviso a { color: var(--teal); font-weight: 700; text-decoration: underline; }
+.pdp-aviso svg { flex: none; margin-top: 3px; color: var(--teal); }
+/* HM-01: primer pantallazo del celular con H1, bajada y CTA visibles */
+.hf-lead { max-width: 640px; color: #e6efed; font-size: 1.02rem; line-height: 1.5; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+@media (max-width: 760px) {
+  .hf { min-height: 0; align-items: start; }
+  .hf-stk, .hf-slash { display: none; }
+  .hf-copy { padding-top: 26px; padding-bottom: 30px; gap: 10px; }
+  .hf h1 { font-size: 1.85rem; line-height: 1.15; }
+  .hf-lead { font-size: .95rem; }
+  .hf-chips li:nth-child(n+3) { display: none; }
+  .hero-ctas { display: grid; width: 100%; gap: 10px; }
+  .hero-ctas .btn { width: 100%; justify-content: center; }
+  body:has(.ev-strip) .announce { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hf-bg { animation: none; } }
+@media (max-width: 760px) {
+  /* El texto y los botones van primero; el video de la planta queda debajo del primer pantallazo */
+  .hf-copy { order: 1; }
+  .hf-bg { order: 2; height: 34vh; min-height: 220px; max-height: 300px; }
+  .hf-shade { display: none; }
+}

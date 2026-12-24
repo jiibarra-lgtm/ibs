@@ -70,7 +70,7 @@ export default function Comparador() {
               <th scope="row"></th>
               {items.map((p) => (
                 <td key={p.slug}>
-                  <button className={`btn btn-primary btn-sm btn-block ${has(p.slug) ? "added" : ""}`} onClick={() => { add({ slug: p.slug, nombre: p.nombre, imagen: p.imagen, precio: p.precio }); setOpen(true); }}>
+                  <button className={`btn btn-primary btn-sm btn-block ${has(p.slug) ? "added" : ""}`} onClick={() => { add({ slug: p.slug, nombre: p.nombre, imagen: p.imagen, precio: p.precio, unidad: p.unidad }); setOpen(true); }}>
                     {has(p.slug) ? "✓ En la cotización" : "+ Cotizar"}
                   </button>
                 </td>

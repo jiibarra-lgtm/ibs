@@ -75,6 +75,15 @@ export const envioGratis = ((tienda as unknown as { envioGratis?: { activo: bool
 export const puntos = ((tienda as unknown as { puntos?: { activo: boolean; pesosPorPunto: number; valorPunto: number; minimoCanje: number; vencimientoMeses: number; bonoBienvenida: number } }).puntos) ?? { activo: false, pesosPorPunto: 1000, valorPunto: 10, minimoCanje: 500, vencimientoMeses: 12, bonoBienvenida: 0 };
 export const cuponesVisibles = cupones.filter((c) => !c.oculto);
 
+/** Única fuente del texto de envío gratis (franja, home, zonas, carrito, checkout). */
+export function textoEnvio(v: "largo" | "corto" | "caba" = "largo") {
+  if (!envioGratis.activo) return "El costo de envío te lo confirmamos antes de cerrar el pedido.";
+  const m = `$${envioGratis.minimo.toLocaleString("es-AR")}`;
+  if (v === "caba") return `Envío gratis desde ${m} en pedidos elegibles.`;
+  if (v === "corto") return `Envío gratis desde ${m} en CABA y GBA*`;
+  return `Envío gratis desde ${m} en CABA y GBA en pedidos elegibles`;
+}
+
 /** Evento en curso (si hay varios, el más corto: suele ser el más puntual) */
 export function eventoActivo(list: Evento[] = eventos, now = new Date()) {
   return list

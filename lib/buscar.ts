@@ -8,7 +8,7 @@ export type ItemBusqueda = {
   slug: string; nombre: string; descripcion: string; categoria: string; categoriaNombre: string;
   imagen: string; fabricacionPropia?: boolean; destacado?: boolean; precio?: number; orden?: number;
   detalle?: string; usos?: string[]; subcategoria?: string | null;
-  sku?: string; marca?: string; presentacion?: string;
+  sku?: string; marca?: string; presentacion?: string; unidad?: string;
 };
 
 export const norm = (s: string) =>

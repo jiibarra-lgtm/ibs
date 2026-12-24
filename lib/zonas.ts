@@ -265,11 +265,13 @@ export function contenido(z: Zona) {
   const dist = esPA ? "" : `a unos ${Math.max(1, Math.round(d * 1.3))} km al ${rumbo(PA, b)} de nuestra planta de Parque Avellaneda`;
   const cerca = cercanos(b, 5);
   const maxOff = Math.max(...escalas.map((e) => e.off));
-  const envio = envioGratis.activo ? `envío gratis en compras desde $${envioGratis.minimo.toLocaleString("es-AR")}` : "envío a cotizar";
+  // envioMeta queda igual para no tocar la meta description; en el cuerpo se aclara "pedidos elegibles".
+  const envioMeta = envioGratis.activo ? `envío gratis en compras desde $${envioGratis.minimo.toLocaleString("es-AR")}` : "envío a cotizar";
+  const envio = envioGratis.activo ? `envío gratis en compras desde $${envioGratis.minimo.toLocaleString("es-AR")} en pedidos elegibles` : "envío a cotizar";
   const kw = q.corto.toLowerCase();
 
   const title = `${fill(q.h1, b)} | Ibarra Insumos`.length <= 65 ? `${fill(q.h1, b)} | Ibarra Insumos` : fill(q.h1, b);
-  const descLarga = `${q.corto} en ${b.nombre} (Comuna ${b.comuna}) directo de fábrica: reparto propio en 24–48 hs, ${envio} y hasta −${maxOff}% por cantidad.`;
+  const descLarga = `${q.corto} en ${b.nombre} (Comuna ${b.comuna}) directo de fábrica: reparto propio en 24–48 hs, ${envioMeta} y hasta −${maxOff}% por cantidad.`;
   const description = descLarga.length <= 160 ? descLarga : `${q.corto} en ${b.nombre} directo de fábrica: reparto propio en 24–48 hs y hasta −${maxOff}% por cantidad.`;
 
   const respuesta = pick([
@@ -366,7 +368,7 @@ export function contenido(z: Zona) {
   const faqs = [
     ...q.faqs.map((f) => ({ q: fill(f.q, b), a: fill(f.a, b) })),
     { q: `¿Hacen envíos a ${b.nombre}?`, a: pick([`Sí. Entregamos en todo ${b.nombre} (Comuna ${b.comuna}) con reparto propio, de lunes a viernes, en 24 a 48 horas hábiles.`, `Sí, ${b.nombre} está dentro de nuestra zona de reparto propio. Llegamos en 24 a 48 horas hábiles, de lunes a viernes.`, `Claro. Cubrimos ${b.nombre} y los barrios vecinos (${lista(cerca.slice(0, 3).map((c) => c.nombre))}) con nuestras camionetas, en 24 a 48 horas hábiles.`], z.slug + "f") },
-    { q: `¿El envío a ${b.nombre} es gratis?`, a: envioGratis.activo ? `El envío es gratis en compras desde $${envioGratis.minimo.toLocaleString("es-AR")} en CABA y GBA. Para pedidos menores te informamos el costo al cotizar.` : `Te informamos el costo de envío al cotizar.` },
+    { q: `¿El envío a ${b.nombre} es gratis?`, a: envioGratis.activo ? `El envío es gratis en compras desde $${envioGratis.minimo.toLocaleString("es-AR")} en CABA y GBA en pedidos elegibles (los productos voluminosos pueden tener costo). Para pedidos menores te informamos el costo al cotizar.` : `Te informamos el costo de envío al cotizar.` },
     { q: `¿Tienen descuentos por cantidad?`, a: `Sí: ${escalas.filter((e) => e.off > 0).map((e) => `${e.off}% desde ${e.min} unidades`).join(", ")}. Se aplican solos al armar tu cotización.` },
     { q: `¿Cómo pago?`, a: `Transferencia, cheque o efectivo. Las cuentas corrientes pueden tener financiación a 30, 60 y 90 días. Emitimos factura A y B.` },
   ];

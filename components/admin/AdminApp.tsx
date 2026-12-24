@@ -1,4 +1,5 @@
 "use client";
+import { UNIDADES_VENTA, unidadTxt } from "@/lib/unidad";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Analitica, Cotizaciones, Pedidos, Plantillas, Usuarios } from "@/components/admin/Secciones";
@@ -155,7 +156,7 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
       slug: p.slug, nombre: p.nombre, descripcion: p.descripcion, categoria: p.categoria, subcategoria: p.subcategoria ?? null,
       imagen_url: p.imagenes[0] ?? null, destacado: !!p.destacado, badge: p.badge ?? null, fabricacion_propia: !!p.fabricacionPropia,
       detalle: p.detalle ?? null, usos: p.usos ?? [], visible: p.visible !== false, orden: i + 1,
-      sku: p.sku?.trim() || null, marca: p.marca?.trim() || null, presentacion: p.presentacion?.trim() || null,
+      sku: p.sku?.trim() || null, marca: p.marca?.trim() || null, presentacion: p.presentacion?.trim() || null, unidad_venta: p.unidadVenta || null, excluye_envio_gratis: !!p.excluyeEnvioGratis,
       unidades_por_caja: p.unidadesPorCaja || null, unidades_por_bulto: p.unidadesPorBulto || null,
       stock: typeof p.stock === "number" ? p.stock : null, disponibilidad: p.disponibilidad ?? "disponible",
       compatibles: p.compatibles ?? [], alternativos: p.alternativos ?? [], actualizado_en: new Date().toISOString(),
@@ -311,7 +312,7 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
                       <img src={p.imagenes[0]} alt="" />
                       <div className="ad-item-main">
                         <b>{p.nombre}</b>
-                        <small>{p.visible === false ? "🚫 Oculto · " : ""}{catName[p.categoria]}{p.fabricacionPropia ? " · 🏭 Propio" : ""}{p.badge ? ` · ${p.badge}` : ""}{typeof p.precio === "number" ? ` · $${p.precio.toLocaleString("es-AR")}` : ""}</small>
+                        <small>{p.visible === false ? "🚫 Oculto · " : ""}{catName[p.categoria]}{p.fabricacionPropia ? " · 🏭 Propio" : ""}{p.badge ? ` · ${p.badge}` : ""}{typeof p.precio === "number" ? ` · $${p.precio.toLocaleString("es-AR")}` : ""}{p.unidadVenta ? ` · por ${unidadTxt(p.unidadVenta)}` : ""}{!p.unidadVenta && <b style={{ color: "#b4483c" }}> · Sin unidad de venta</b>}</small>
                       </div>
                       <label className="ad-inline"><small>Destacado</small><Toggle on={!!p.destacado} onChange={(v) => setProds((a) => a.map((x) => x.slug === p.slug ? { ...x, destacado: v } : x))} /></label>
                       <button className="ad-link" onClick={() => setEdit(p)}>Editar</button>
@@ -788,7 +789,14 @@ function AdminPanel(props: Props & { sesion: AdminSession }) {
               <div className="ad-form2">
                 <Field label="SKU / código interno"><input value={edit.sku ?? ""} onChange={(e) => setEdit({ ...edit, sku: e.target.value || undefined })} /></Field>
                 <Field label="Marca"><input value={edit.marca ?? ""} placeholder="Ibarra (propia) u otra" onChange={(e) => setEdit({ ...edit, marca: e.target.value || undefined })} /></Field>
-                <Field label="Presentación"><input value={edit.presentacion ?? ""} placeholder="Caja x 10 paquetes, bidón 5 L…" onChange={(e) => setEdit({ ...edit, presentacion: e.target.value || undefined })} /></Field>
+                <Field label="Se vende por (unidad de venta)">
+                  <select value={edit.unidadVenta ?? ""} onChange={(e) => setEdit({ ...edit, unidadVenta: e.target.value || undefined })}>
+                    <option value="">— Elegí —</option>
+                    {UNIDADES_VENTA.map((u) => <option key={u} value={u}>{unidadTxt(u)}</option>)}
+                  </select>
+                </Field>
+                <Field label="Contenido de esa unidad"><input value={edit.presentacion ?? ""} placeholder="Caja x 1.500 toallas (10 paquetes x 150), bidón de 5 L…" onChange={(e) => setEdit({ ...edit, presentacion: e.target.value || undefined })} /></Field>
+                <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: ".85rem" }}><input type="checkbox" checked={!!edit.excluyeEnvioGratis} onChange={(e) => setEdit({ ...edit, excluyeEnvioGratis: e.target.checked || undefined })} /> Voluminoso: no entra en el envío gratis</label>
               </div>
               <div className="ad-form2">
                 <Field label="Unidades por caja"><input type="number" min={1} value={edit.unidadesPorCaja ?? ""} onChange={(e) => setEdit({ ...edit, unidadesPorCaja: e.target.value ? Math.max(1, +e.target.value) : undefined })} /></Field>

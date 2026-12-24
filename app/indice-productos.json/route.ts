@@ -11,7 +11,7 @@ export async function GET() {
     slug: p.slug, nombre: p.nombre, descripcion: p.descripcion, categoria: p.categoria, categoriaNombre: nom[p.categoria] ?? p.categoria,
     imagen: p.imagenes[0], fabricacionPropia: p.fabricacionPropia || undefined, destacado: p.destacado || undefined,
     precio: typeof p.precio === "number" ? p.precio : undefined, detalle: p.detalle, usos: p.usos, subcategoria: p.subcategoria,
-    sku: p.sku || undefined, marca: p.marca || undefined, presentacion: p.presentacion || undefined,
+    sku: p.sku || undefined, marca: p.marca || undefined, presentacion: p.presentacion || undefined, unidad: p.unidadVenta || undefined,
   }));
   return Response.json({ items, categorias: cs.map((c) => ({ slug: c.slug, nombre: c.nombre, icono: c.icono })) }, { headers: { "X-Robots-Tag": "noindex" } });
 }

@@ -17,7 +17,7 @@ function Mini({ p }: { p: ItemBusqueda }) {
       <div className="fv-body">
         <small>{p.categoriaNombre}</small>
         <Link href={`/producto/${p.slug}`}><b>{p.nombre}</b></Link>
-        <button className={`btn btn-primary btn-sm ${has(p.slug) ? "added" : ""}`} onClick={() => add({ slug: p.slug, nombre: p.nombre, imagen: p.imagen, precio: p.precio })}>{has(p.slug) ? "✓ En la cotización" : "+ Cotizar"}</button>
+        <button className={`btn btn-primary btn-sm ${has(p.slug) ? "added" : ""}`} onClick={() => add({ slug: p.slug, nombre: p.nombre, imagen: p.imagen, precio: p.precio, unidad: p.unidad })}>{has(p.slug) ? "✓ En la cotización" : "+ Cotizar"}</button>
       </div>
     </article>
   );
@@ -35,7 +35,7 @@ export default function Favoritos() {
   const cargarItems = (its: { slug: string; cantidad: number }[]) => {
     const ok = its.map((i) => ({ i, p: ix.items.find((x) => x.slug === i.slug) })).filter((x) => x.p);
     if (!ok.length) { toast("Esos productos ya no están en el catálogo"); return; }
-    addMany(ok.map(({ p }) => ({ slug: p!.slug, nombre: p!.nombre, imagen: p!.imagen, precio: p!.precio })), ok.map(({ i }) => i.cantidad));
+    addMany(ok.map(({ p }) => ({ slug: p!.slug, nombre: p!.nombre, imagen: p!.imagen, precio: p!.precio, unidad: p!.unidad })), ok.map(({ i }) => i.cantidad));
     if (ok.length < its.length) toast(`Se cargaron ${ok.length} de ${its.length} productos (el resto ya no está publicado)`);
     setOpen(true);
   };
@@ -51,7 +51,7 @@ export default function Favoritos() {
     <div className="fv">
       <div className="fv-head">
         <h2 className="section-title" style={{ fontSize: "1.5rem" }}>Guardados ({f.length})</h2>
-        {f.length > 0 && <button className="btn btn-primary btn-sm" onClick={() => { f.forEach((p) => add({ slug: p.slug, nombre: p.nombre, imagen: p.imagen, precio: p.precio })); setOpen(true); }}>Sumar todos a la cotización</button>}
+        {f.length > 0 && <button className="btn btn-primary btn-sm" onClick={() => { f.forEach((p) => add({ slug: p.slug, nombre: p.nombre, imagen: p.imagen, precio: p.precio, unidad: p.unidad })); setOpen(true); }}>Sumar todos a la cotización</button>}
       </div>
       {f.length ? <div className="fv-grid">{f.map((p) => <Mini key={p.slug} p={p} />)}</div> : (
         <div className="empty"><p><b>Todavía no guardaste productos.</b> Tocá el corazón en cualquier producto para tenerlo a mano acá.</p><Link className="btn btn-primary btn-sm" href="/productos">Ver catálogo</Link></div>

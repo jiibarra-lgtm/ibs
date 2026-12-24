@@ -154,27 +154,40 @@ export function PromoPopup({ cfg, ofertas, eventos, destacadosPop = [] }: { cfg:
   const path = usePathname();
   const { aplicarCupon } = useCart();
 
+  const { count } = useCart();
   useEffect(() => {
-    // Nunca interrumpir la compra: sin pop-up en checkout, pedido, carga rápida, carrito compartido ni admin.
-    if (/^\/(admin|checkout|pedido|carga-rapida|carrito-compartido|ficha|favoritos|comparar)/.test(path)) return;
+    // Solo en la home: nunca tapa fichas, categorías ni el circuito de compra.
+    if (path !== "/") return;
+    try {
+      const q = new URLSearchParams(location.search);
+      // Quien llega desde un anuncio o con el carrito armado viene a comprar: no se lo interrumpe.
+      if (q.has("gclid") || q.has("fbclid") || q.has("utm_source")) return;
+    } catch {}
+    if (count > 0) return;
     const activo = eventoActivo(eventos) as EventoView | null;
     const e = activo && activo.popup.activo ? activo : null;
     if (!e && !cfg.activo) return;
     const key = e ? `ibarra-popup-${e.slug}` : "ibarra-popup";
     try {
-      if (e && sessionStorage.getItem(key)) return;
+      // Como máximo una vez cada 7 días por navegador.
+      const visto = Number(localStorage.getItem(key + "-ts") || 0);
+      if (Date.now() - visto < 7 * 864e5) return;
       if (!e && cfg.frecuencia === "una-vez" && localStorage.getItem(key)) return;
-      if (!e && cfg.frecuencia === "sesion" && sessionStorage.getItem(key)) return;
     } catch { return; }
     setEv(e);
-    const t = setTimeout(() => setShow(true), Math.max(0, cfg.retrasoSeg) * 1000);
-    return () => clearTimeout(t);
-  }, [cfg, path, eventos]);
+    let listo = false;
+    const abrir = () => { if (listo) return; listo = true; setShow(true); try { localStorage.setItem(key + "-ts", String(Date.now())); } catch {} };
+    const t = setTimeout(abrir, Math.max(20, cfg.retrasoSeg) * 1000);
+    const onScroll = () => { if (scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight) > 0.5) abrir(); };
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => { clearTimeout(t); removeEventListener("scroll", onScroll); };
+  }, [cfg, path, eventos, count]);
 
   const close = () => {
     setShow(false);
     const key = ev ? `ibarra-popup-${ev.slug}` : "ibarra-popup";
-    try { localStorage.setItem(key, "1"); sessionStorage.setItem(key, "1"); } catch {}
+    try { localStorage.setItem(key, "1"); localStorage.setItem(key + "-ts", String(Date.now())); sessionStorage.setItem(key, "1"); } catch {}
+    try { (document.querySelector(".logo") as HTMLElement | null)?.focus(); } catch {}
   };
 
   useEffect(() => {

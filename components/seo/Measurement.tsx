@@ -7,7 +7,7 @@
 import Script from "next/script";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { registrarEvento } from "@/lib/registro";
+import { guardarOrigen, registrarEvento } from "@/lib/registro";
 import { REFERENCIAS_IA, leerConsent, track } from "@/lib/seo/track";
 
 const GTM = process.env.NEXT_PUBLIC_GTM_ID;
@@ -33,6 +33,7 @@ export default function Measurement() {
 
   // Referencias desde plataformas de IA (una vez por sesión)
   useEffect(() => {
+    guardarOrigen();
     try {
       if (sessionStorage.getItem("ibarra-ref-ia")) return;
       const host = document.referrer ? new URL(document.referrer).hostname : "";

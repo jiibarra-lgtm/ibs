@@ -45,9 +45,30 @@ export function registrarEvento(tipo: string, valor?: unknown) {
   });
 }
 
-export function registrarCotizacion(c: { items: { slug: string; nombre: string; cantidad: number }[]; cupon?: string | null; programado?: string | null; empresa?: string; zona?: string }) {
+/** Referencia corta y no identificatoria para unir el WhatsApp con la fila de cotizaciones (ej. C-7K2QX). */
+export function nuevaRef() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const r = new Uint32Array(5);
+  try { crypto.getRandomValues(r); } catch { for (let i = 0; i < 5; i++) r[i] = Math.floor(Math.random() * 1e9); }
+  return "C-" + Array.from(r, (n) => abc[n % abc.length]).join("");
+}
+
+/** UTM y gclid de la primera visita de la sesión (sin datos personales). */
+export function guardarOrigen() {
+  try {
+    if (sessionStorage.getItem("ibarra-utm")) return;
+    const q = new URLSearchParams(location.search); const o: Record<string, string> = {};
+    for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid"]) { const v = q.get(k); if (v) o[k] = v.slice(0, 100); }
+    if (document.referrer && !document.referrer.includes(location.host)) o.referrer = new URL(document.referrer).host.slice(0, 100);
+    sessionStorage.setItem("ibarra-utm", JSON.stringify(o));
+  } catch {}
+}
+const leerOrigen = () => { try { const o = JSON.parse(sessionStorage.getItem("ibarra-utm") || "{}"); return Object.keys(o).length ? o : null; } catch { return null; } };
+
+export function registrarCotizacion(c: { items: { slug: string; nombre: string; cantidad: number }[]; cupon?: string | null; programado?: string | null; empresa?: string; zona?: string; ref?: string }) {
   if (!c.items.length) return;
   enviar("cotizaciones", {
+    ref: c.ref ?? null, origen_utm: leerOrigen(),
     items: c.items.slice(0, 200).map((i) => ({ slug: i.slug.slice(0, 120), nombre: i.nombre.slice(0, 200), cantidad: Math.max(0, Math.round(i.cantidad)) })),
     cupon: c.cupon || null, programado: c.programado || null,
     empresa: c.empresa?.slice(0, 160) || null, zona: c.zona?.slice(0, 160) || null,

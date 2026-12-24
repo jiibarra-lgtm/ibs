@@ -1,11 +1,12 @@
 "use client";
+import { unidadTxt } from "@/lib/unidad";
 import { useObjetos, type ListaGuardada } from "./Listas";
 import { Ico } from "./Icon";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { site, waLink } from "@/lib/site";
-import { registrarCotizacion } from "@/lib/registro";
-import { descuentoPorCantidad, envioGratis, ofertaPara, proximaEscala, validarCupon, type Cupon } from "@/lib/promos";
+import { nuevaRef, registrarCotizacion } from "@/lib/registro";
+import { textoEnvio, descuentoPorCantidad, envioGratis, ofertaPara, proximaEscala, validarCupon, type Cupon } from "@/lib/promos";
 
 /** Codifica la lista para compartirla por link (va en el #, no se envía a ningún servidor). */
 export function encodeCart(items: CartItem[]) {
@@ -29,6 +30,8 @@ export type CartItem = {
   imagen: string;
   cantidad: number;
   precio?: number;
+  /** Unidad de venta (caja, bidón…) para que la cantidad no sea ambigua */
+  unidad?: string;
   /** Si es un kit: % fijo y el detalle de lo que incluye */
   kit?: { off: number; detalle: string[]; unidades: number };
 };
@@ -214,7 +217,7 @@ function CartDrawer() {
 
   function enviar() {
     const det = lines.map((l) => {
-      const base = `• ${l.cantidad} x ${l.nombre}${l.off ? ` (−${l.off}% ${l.motivo.toLowerCase()})` : ""}`;
+      const base = `• ${l.cantidad} ${unidadTxt(l.unidad, l.cantidad)} x ${l.nombre}${l.off ? ` (−${l.off}% ${l.motivo.toLowerCase()})` : ""}`;
       return l.kit ? `${base}\n   ${l.kit.detalle.join(" · ")}` : base;
     }).join("\n");
     const extra = [
@@ -223,11 +226,13 @@ function CartDrawer() {
       totales.conPrecio && `Total estimado: ${fmt(totales.neto)}`,
       empresa && `Empresa / institución: ${empresa}`,
       zona && `Zona de entrega: ${zona}`,
-      envioGratis.activo && totales.conPrecio && totales.neto >= envioGratis.minimo && "🚚 Supera el mínimo para envío gratis",
+      envioGratis.activo && totales.conPrecio && totales.neto >= envioGratis.minimo && "Supera el mínimo para envío gratis (CABA y GBA, pedidos elegibles)",
     ].filter(Boolean).join("\n");
-    const msg = `Hola ${site.name}! Quiero cotizar:\n\n${det}${extra ? `\n\n${extra}` : ""}\n\nGracias!`;
+    const ref = nuevaRef();
+    const msg = `Hola ${site.name}! Quiero cotizar:\n\n${det}${extra ? `\n\n${extra}` : ""}\n\nGracias!\nRef: ${ref}`;
     window.open(waLink(msg), "_blank", "noopener");
     registrarCotizacion({
+      ref,
       items: lines.map((l) => ({ slug: l.slug, nombre: l.nombre, cantidad: l.cantidad })),
       cupon: cupon?.code, empresa, zona,
       programado: programado.activo ? `${FRECUENCIAS[programado.frecuencia]} · ${MOMENTOS[programado.momento]}` : null,
@@ -264,11 +269,12 @@ function CartDrawer() {
                   <img src={l.imagen} alt="" loading="lazy" />
                   <div>
                     <h4>{l.nombre}</h4>
+                    {!l.kit && <p className="li-unidad">{l.cantidad} {unidadTxt(l.unidad, l.cantidad)}</p>}
                     {l.off > 0 && <span className="pill pill-off">−{l.off}% {l.motivo}</span>}
                     {l.kit && <p className="note" style={{ fontSize: ".72rem" }}>{l.kit.detalle.join(" · ")}</p>}
                     {next && next.off > l.off && (
                       <button className="nudge" onClick={() => setQty(l.slug, next.min)}>
-                        Llevá {next.min - l.cantidad} más y ahorrá {next.off}% →
+                        Llevá {next.min - l.cantidad} {unidadTxt(l.unidad, next.min - l.cantidad)} más y ahorrá {next.off}% →
                       </button>
                     )}
                     {typeof l.precio === "number" && (
@@ -294,7 +300,7 @@ function CartDrawer() {
                 <i style={{ width: `${Math.min(100, (totales.neto / envioGratis.minimo) * 100)}%` }} />
               </div>
             ) : (
-              <div className="envio"><span><Ico n="truck" s={16} /> <b>Envío gratis</b> en compras desde {fmt(envioGratis.minimo)} (CABA y GBA)</span></div>
+              <div className="envio"><span><Ico n="truck" s={16} /> El costo de envío te lo confirmamos antes de cerrar el pedido. <b>{textoEnvio()}</b>.</span></div>
             ))}
             {cupon ? (
               <div className="cupon-ok">
@@ -360,7 +366,7 @@ function ExportarLista() {
       const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
       const filas = lines.map((l) => {
         const pu = typeof l.precio === "number" ? Math.round(l.precio * (1 - l.off / 100)) : null;
-        return [l.nombre, l.cantidad, l.off ? `${l.off}% (${l.motivo})` : "", pu ?? "A confirmar", pu != null ? pu * l.cantidad : "A confirmar", `https://ibarrainsumos.com.ar/producto/${l.slug}`];
+        return [l.nombre, `${l.cantidad} ${unidadTxt(l.unidad, l.cantidad)}`, l.off ? `${l.off}% (${l.motivo})` : "", pu ?? "A confirmar", pu != null ? pu * l.cantidad : "A confirmar", `https://ibarrainsumos.com.ar/producto/${l.slug}`];
       });
       const csv = "\uFEFF" + [["Producto", "Cantidad", "Descuento", "Precio unitario", "Subtotal", "Link"], ...filas].map((f) => f.map(esc).join(";")).join("\r\n");
       const a = document.createElement("a");

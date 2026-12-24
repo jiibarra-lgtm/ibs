@@ -11,7 +11,7 @@ import type { Apariencia } from "@/lib/promos";
 
 type Evento = { tipo: string; valor: string | null; ruta: string | null; ref: string | null; dispositivo: string | null; sesion: string | null; created_at: string };
 type Item = { slug: string; nombre: string; cantidad: number };
-type Cotizacion = { id: number; items: Item[]; cupon: string | null; programado: string | null; empresa: string | null; zona: string | null; ruta: string | null; estado: string; nota: string | null; created_at: string; motivo_perdida?: string | null; seguimiento?: string | null; contacto?: string | null };
+type Cotizacion = { id: number; items: Item[]; cupon: string | null; programado: string | null; empresa: string | null; zona: string | null; ruta: string | null; estado: string; nota: string | null; created_at: string; motivo_perdida?: string | null; seguimiento?: string | null; contacto?: string | null; ref?: string | null; origen_utm?: Record<string, string> | null };
 
 const fecha = (s: string) => new Date(s).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const dia = (d: Date) => d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" });
@@ -194,6 +194,7 @@ const ABIERTAS = ["nueva", "respondida", "presupuesto", "negociacion"];
 export function Cotizaciones({ sb, ok }: { sb: SupabaseClient; ok: (m: string) => void }) {
   const [lista, setLista] = useState<Cotizacion[] | null>(null);
   const [filtro, setFiltro] = useState("todas");
+  const [bref, setBref] = useState("");
   const cargar = useCallback(async () => {
     const { data } = await sb.from("cotizaciones").select("*").order("created_at", { ascending: false }).limit(500);
     setLista((data as Cotizacion[]) ?? []);
@@ -213,7 +214,8 @@ export function Cotizaciones({ sb, ok }: { sb: SupabaseClient; ok: (m: string) =
   }
 
   const hoy = new Date().toISOString().slice(0, 10);
-  const vis = (lista ?? []).filter((c) => filtro === "todas" || (filtro === "abiertas" ? ABIERTAS.includes(c.estado) : filtro === "seguir" ? !!c.seguimiento && c.seguimiento <= hoy && ABIERTAS.includes(c.estado) : c.estado === filtro));
+  const qref = bref.trim().toUpperCase();
+  const vis = (lista ?? []).filter((c) => !qref || (c.ref ?? "").includes(qref) || (c.empresa ?? "").toUpperCase().includes(qref)).filter((c) => filtro === "todas" || (filtro === "abiertas" ? ABIERTAS.includes(c.estado) : filtro === "seguir" ? !!c.seguimiento && c.seguimiento <= hoy && ABIERTAS.includes(c.estado) : c.estado === filtro));
   const cuenta = (e: string) => (lista ?? []).filter((c) => c.estado === e).length;
   const cerradas = cuenta("cerrada") + cuenta("recurrente");
   const decididas = cerradas + cuenta("perdida");
@@ -233,6 +235,7 @@ export function Cotizaciones({ sb, ok }: { sb: SupabaseClient; ok: (m: string) =
           {Object.keys(motivos).length > 0 && <div className="ad-crm-mot"><span>Por qué se pierden:</span> {Object.entries(motivos).sort((a, b) => b[1] - a[1]).map(([k, v]) => <em key={k}>{k} ({v})</em>)}</div>}
         </div>
       )}
+      <input className="ad-ped-busca" type="search" placeholder="Buscar por referencia del WhatsApp (C-XXXXX) o empresa…" value={bref} onChange={(e) => setBref(e.target.value)} />
       <div className="ad-seg">
         <button className={filtro === "todas" ? "on" : ""} onClick={() => setFiltro("todas")}>Todas ({lista?.length ?? 0})</button>
         <button className={filtro === "abiertas" ? "on" : ""} onClick={() => setFiltro("abiertas")}>Abiertas</button>
@@ -246,7 +249,10 @@ export function Cotizaciones({ sb, ok }: { sb: SupabaseClient; ok: (m: string) =
           right={<select value={c.estado} onChange={(e) => cambiar(c.id, { estado: e.target.value })}>{Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}>
           <ul className="ad-cot-items">{c.items.map((i, n) => <li key={n}><b>{i.cantidad} ×</b> {i.nombre}</li>)}</ul>
           <div className="ad-chips">
-            {c.cupon && <span className="ad-cot-tag">🏷️ {c.cupon}</span>}
+            {c.ref && <span className="ad-cot-tag"><b>{c.ref}</b></span>}
+            {c.origen_utm?.utm_source && <span className="ad-cot-tag">Origen: {c.origen_utm.utm_source}{c.origen_utm.utm_campaign ? ` / ${c.origen_utm.utm_campaign}` : ""}</span>}
+            {!c.origen_utm?.utm_source && c.origen_utm?.gclid && <span className="ad-cot-tag">Origen: Google Ads</span>}
+            {c.cupon && <span className="ad-cot-tag">Cupón {c.cupon}</span>}
             {c.programado && <span className="ad-cot-tag">🔁 {c.programado}</span>}
             {c.ruta && <span className="ad-cot-tag">Desde {c.ruta}</span>}
           </div>

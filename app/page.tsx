@@ -3,7 +3,7 @@ import Link from "next/link";
 import { site, waLink } from "@/lib/site";
 import { getCategorias, getDestacados, getProductos } from "@/lib/catalog";
 import { faqs, glosario, ventajas } from "@/lib/content";
-import { animaciones, banners, envioGratis, maxEscala, cuponesVisibles, escalas, kits, marcas, ofertaDelMes, ofertaPara, secciones, sellos } from "@/lib/promos";
+import { textoEnvio, animaciones, banners, envioGratis, maxEscala, cuponesVisibles, escalas, kits, marcas, ofertaDelMes, ofertaPara, secciones, sellos } from "@/lib/promos";
 import ProductCard from "@/components/ProductCard";
 import KitCard, { type KitView } from "@/components/KitCard";
 import { getKitViews } from "@/lib/kits";
@@ -51,14 +51,15 @@ export default async function Home() {
         <div className="hf-copy wrap">
           <p className="hf-eyebrow">Fabricantes y distribuidores · Desde {site.founded}</p>
           <h1>Fabricamos y distribuimos <em>limpieza institucional</em></h1>
+          <p className="hf-lead">Papeles, químicos, bolsas y dispensers por mayor para empresas, consorcios e instituciones. Reparto propio en CABA y GBA en 24–48 hs hábiles.</p>
           <ul className="hf-chips">
             {maxEscala > 0 && <li>Hasta −{maxEscala}% por cantidad</li>}
-            {envioGratis.activo && <li><Ico n="truck" s={15} /> Envío gratis desde ${envioGratis.minimo.toLocaleString("es-AR")}</li>}
+            {envioGratis.activo && <li><Ico n="truck" s={15} /> <Link href="/envios-y-entregas">{textoEnvio("corto")}</Link></li>}
             <li>Reparto propio en 24–48 hs</li>
           </ul>
           <div className="hero-ctas">
             <Link className="btn btn-gold btn-lg btn-shine" href="/productos">Ver catálogo</Link>
-            <Link className="btn btn-glass btn-lg" href="/#ofertas"><Ico n="flame" s={18} /> Descuentos del mes</Link>
+            <a className="btn btn-glass btn-lg" href={waLink("Hola Ibarra Insumos! Quiero cotizar insumos de limpieza.")} target="_blank" rel="noopener"><Ico n="msg" s={18} /> Cotizar por WhatsApp</a>
           </div>
         </div>
       </section>

@@ -6,7 +6,7 @@ import { getCategoria, getProducto, getProductos, getProductosPorCategoria } fro
 import { ProductView } from "@/components/Bits";
 import ProductCard from "@/components/ProductCard";
 import { getGuias } from "@/lib/guias";
-import { absUrl, site } from "@/lib/site";
+import { absUrl, site, waLink } from "@/lib/site";
 import { complementos } from "@/lib/promos";
 import { Marquee } from "@/components/Fx";
 
@@ -75,7 +75,7 @@ export default async function ProductoPage({ params }: Props) {
           <nav className="crumbs" style={{ color: "var(--muted)", marginBottom: 20 }} aria-label="Migas">
             <Link href="/">Inicio</Link> / <Link href="/productos">Productos</Link> / {c && <><Link href={`/productos/${c.slug}`}>{c.nombre}</Link> / </>}<span>{p.nombre}</span>
           </nav>
-          <ProductView presentacion={p.presentacion} slug={p.slug} nombre={p.nombre} imagenes={p.imagenes} precio={p.precio} extra={comp[0] ? { slug: comp[0].slug, nombre: comp[0].nombre, imagen: comp[0].imagenes[0] } : undefined}>
+          <ProductView presentacion={p.presentacion} unidadVenta={p.unidadVenta} slug={p.slug} nombre={p.nombre} imagenes={p.imagenes} precio={p.precio} extra={comp[0] ? { slug: comp[0].slug, nombre: comp[0].nombre, imagen: comp[0].imagenes[0] } : undefined}>
             {p.badge && <span className="b b-gold" style={{ marginBottom: 8, display: "inline-block", marginRight: 6 }}>{p.badge}</span>}
             {p.fabricacionPropia && <span className="b b-fab" style={{ marginBottom: 8, display: "inline-flex", alignItems: "center", gap: 4 }}><Ico n="factory" s={13} /> Fabricación propia</span>}
             <span className="card-cat" style={{ display: "block" }}>{c?.nombre}{p.subcategoria ? ` · ${p.subcategoria}` : ""}</span>
@@ -92,6 +92,12 @@ export default async function ProductoPage({ params }: Props) {
               </dl>
             )}
             <a className="pdp-ficha" href={`/ficha/${p.slug}`} target="_blank" rel="noopener nofollow"><Ico n="receipt" s={15} /> Descargar ficha técnica (PDF)</a>
+            {p.categoria === "bolsas-de-obito" && (
+              <p className="pdp-aviso"><Ico n="receipt" s={15} /> <span><b>Documentación:</b> te enviamos el certificado ANMAT y la ficha técnica junto con la cotización. Si tu institución los necesita antes, pedilos por WhatsApp.</span></p>
+            )}
+            {(p.categoria === "dispensers" || p.categoria === "papeles" || p.slug.startsWith("toalla")) && (
+              <p className="pdp-aviso"><Ico n="link" s={15} /> <span><b>¿Qué recarga usa tu dispenser?</b> Mandanos una foto del equipo y te decimos cuál pedir. <a href={waLink("Hola! Les mando la foto de mi dispenser para saber qué recarga usa.")} target="_blank" rel="noopener">Enviar foto por WhatsApp →</a></span></p>
+            )}
           </ProductView>
         </div>
       </section>

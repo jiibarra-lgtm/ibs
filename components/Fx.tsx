@@ -1,4 +1,5 @@
 "use client";
+import { unidadTxt } from "@/lib/unidad";
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -79,8 +80,9 @@ export function Countdown({ hasta }: { hasta: string }) {
 }
 
 /** Selector de packs en la ficha de producto: "Llevando X" con descuento por cantidad y complemento opcional */
-export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { slug: string; nombre: string; imagen: string; precio?: number; extra?: { slug: string; nombre: string; imagen: string }; unidad?: string }) {
+export function PackSelector({ slug, nombre, imagen, precio, extra, unidad, presentacion }: { slug: string; nombre: string; imagen: string; precio?: number; extra?: { slug: string; nombre: string; imagen: string }; unidad?: string; presentacion?: string }) {
   const { add, setOpen } = useCart();
+  const u = (n: number) => unidadTxt(unidad, n);
   // Arranca en 1 unidad: la cantidad la decide el cliente, nunca se preselecciona un pack grande.
   const [cant, setCant] = useState(1);
   const sel = escalas.reduce((acc, x, i) => (cant >= x.min ? i : acc), 0);
@@ -99,7 +101,7 @@ export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { 
   }, []);
   const agregar = () => {
     flyToCart(document.querySelector<HTMLImageElement>(".gallery-main img"));
-    add({ slug, nombre, imagen, precio }, cant);
+    add({ slug, nombre, imagen, precio, unidad }, cant);
     if (conExtra && extra) add({ slug: extra.slug, nombre: extra.nombre, imagen: extra.imagen }, 1);
     setTimeout(() => setOpen(true), 650);
   };
@@ -107,7 +109,10 @@ export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { 
   const fmt = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
   return (
     <div className="packs">
-      <p className="packs-rule"><span>{mes ? `Oferta del mes −${mes}%` : "Más llevás, menos pagás"}</span></p>
+      <p className="pk-unidad">
+        {unidad ? <>Se vende por <b>{u(1)}</b>{presentacion ? <> · {presentacion}</> : null}</> : <>Consultá la presentación por WhatsApp antes de cotizar.</>}
+      </p>
+      <p className="packs-rule"><span>{mes ? `Oferta del mes −${mes}%` : `Descuento por cantidad de ${u(2)}`}</span></p>
       <div className="packs-list" role="radiogroup" aria-label="Cantidad">
         {escalas.map((x, i) => {
           const o = Math.max(x.off, mes);
@@ -117,8 +122,8 @@ export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { 
               {x.tag && <span className="pk-tag">{x.tag}</span>}
               <span className="pk-img" data-n={pilas}>{Array.from({ length: pilas }).map((_, j) => <img key={j} src={imagen} alt="" aria-hidden="true" />)}</span>
               <span className="pk-txt">
-                <b>Llevando {x.min}{o > 0 && <em>−{o}% OFF</em>}</b>
-                <small>{o > 0 ? `Ahorrás el ${o}% en cada unidad` : "Precio de lista"}</small>
+                <b>{x.min} {u(x.min)}{o > 0 && <em>−{o}%</em>}</b>
+                <small>{o > 0 ? `Ahorrás el ${o}% en cada ${u(1)}` : "Precio de lista"}</small>
               </span>
               <span className="pk-price">
                 {typeof precio === "number"
@@ -137,7 +142,7 @@ export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { 
         </label>
       )}
       <div className="pk-qty">
-        <label htmlFor={`cant-${slug}`}>Cantidad{unidad ? <small> · se vende por {unidad}</small> : <small> · unidades</small>}</label>
+        <label htmlFor={`cant-${slug}`}>Cantidad de {u(2)}</label>
         <div className="qty-box">
           <button type="button" aria-label="Restar uno" onClick={() => setCant((c) => Math.max(1, c - 1))}>−</button>
           <input id={`cant-${slug}`} type="number" inputMode="numeric" min={1} max={9999} value={cant}
@@ -146,14 +151,14 @@ export function PackSelector({ slug, nombre, imagen, precio, extra, unidad }: { 
         </div>
       </div>
       <button ref={btnRef} className="btn btn-primary btn-block btn-lg btn-shine pk-cta" onClick={agregar}>
-        Agregar {cant} {cant === 1 ? "unidad" : "u."}{conExtra && extra ? " + complemento" : ""}{off ? ` · −${off}%` : ""}
+        Agregar {cant} {u(cant)}{conExtra && extra ? " + complemento" : ""}{off ? ` · −${off}%` : ""}
       </button>
       <div className={`sticky-buy ${sticky ? "show" : ""}`} aria-hidden={!sticky}>
         <img src={imagen} alt="" />
-        <div><b>{nombre}</b><span>{cant} u.{off ? ` · −${off}%` : ""}</span></div>
+        <div><b>{nombre}</b><span>{cant} {u(cant)}{off ? ` · −${off}%` : ""}</span></div>
         <button className="btn btn-primary btn-sm btn-shine" onClick={agregar} tabIndex={sticky ? 0 : -1}>Agregar</button>
       </div>
-      <p className="note" style={{ textAlign: "center" }}>El descuento se aplica solo en tu cotización. Podés cambiar la cantidad después.</p>
+      <p className="note" style={{ textAlign: "center" }}>¿Necesitás otra cantidad? Escribila: el descuento se ajusta solo y se aplica en tu cotización.</p>
     </div>
   );
 }

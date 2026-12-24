@@ -25,7 +25,7 @@ export async function llmsTxt() {
     "- Dispensers en comodato para clientes con consumo regular",
     "- Proveedor del Gobierno de la Ciudad de Buenos Aires (compras públicas BAC y Convenios Marco)",
     "- Venta por cotización (WhatsApp); los precios no se publican en la web",
-    "- Envío gratis en compras desde $150.000 en CABA y GBA",
+    "- Envío gratis en compras desde $150.000 en CABA y GBA para pedidos elegibles (los voluminosos pueden tener costo)",
     "- Bolsas mortuorias (bolsas de óbito) de PVC por mayor: adulto, adulto obeso, pediátrica y neonatal, en negro y rojo. Catálogo propio: https://www.bolsasmortuoriasibarra.com.ar/",
     "",
     "## Páginas principales",
