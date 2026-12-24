@@ -1,0 +1,875 @@
+INICIO DEL PROMPT DE IMPLEMENTACIÓN
+
+Trabajá sobre el proyecto existente de Ibarra Insumos en https://ibarrainsumos.com.ar/.
+
+======================================================================
+0. CONTEXTO, OBJETIVO Y REGLAS
+======================================================================
+
+EMPRESA
+- Ibarra Insumos es fabricante y distribuidor de productos de limpieza, higiene institucional y descartables.
+- Planta en Parque Avellaneda (CABA). Empresa familiar desde 1985. CUIT 20-04424052-2.
+- Reparto propio en CABA y GBA en 24 a 48 horas hábiles. Otras zonas: a convenir o por Andreani.
+- Comunicala siempre como "fabricante y distribuidor".
+
+MODELO COMERCIAL VIGENTE
+1. El cliente arma una lista de cotización.
+2. La envía por WhatsApp (+54 9 11 4440-2807) o por el checkout, que genera un pedido IBA-#### con precio "pendiente de confirmación".
+3. Ventas confirma precio, disponibilidad y fecha.
+- Hoy no hay precios públicos ni cobro online.
+- Mercado Pago y Andreani tienen código preparado, pero les faltan credenciales. No los actives.
+
+OBJETIVO
+Más cotizaciones mayoristas calificadas, más pedidos confirmados, mejor margen y más recompra. Los segmentos son oficinas, consorcios, comercios, distribuidores, hoteles, escuelas, hospitales y organismos públicos.
+
+IDENTIDAD VISUAL
+- Mantené verde #1a4a44, dorado #b08a3a y crema #f6f2ea, el logo actual y las tipografías del proyecto.
+- No cambies a otra paleta salvo que el dueño lo indique por escrito (decisión DEC-01).
+- No uses negro puro como color dominante.
+- Estética profesional, cercana, con producto real y sin adornos que compitan con la compra.
+
+STACK COMPROBADO
+- Next.js 15 (App Router), React 19 y TypeScript.
+- CSS global en app/globals.css, con variables --teal, --gold, --cream, --ink, --muted y --line.
+- Supabase (proyecto khxtmxbdrcigddvskalk) con RLS en todas las tablas.
+- Vercel: el push a main publica en producción.
+
+ARCHIVOS CLAVE COMPROBADOS
+| Archivo | Qué contiene |
+|---|---|
+| lib/matcher.ts | parseLinea y rank de la Carga rápida |
+| components/QuickOrder.tsx | Interfaz de la Carga rápida |
+| components/CartProvider.tsx | Carrito; la función enviar() arma el mensaje de WhatsApp; calcLine calcula descuentos |
+| components/Fx.tsx | PackSelector (tramos y cantidad), AnnouncementBar, Marquee, CountUp |
+| components/Shop.tsx | PromoPopup y HeroSlider |
+| components/Checkout.tsx y components/PedidoVista.tsx | Checkout y presupuesto |
+| components/Bits.tsx | ProductView |
+| app/producto/[slug]/page.tsx | Ficha de producto y su JSON-LD |
+| app/productos/[categoria]/page.tsx | Categoría |
+| app/page.tsx | Home |
+| app/zonas/[slug]/page.tsx y lib/seo/zonas* | Páginas de zona |
+| lib/promos.ts y data/tienda.json | Tramos, cupones, envío gratis, pop-up, eventos |
+| lib/catalog.ts | Tipo Producto y lectura desde Supabase con respaldo en data/productos.json |
+| components/admin/AdminApp.tsx y components/admin/Secciones.tsx | Panel de administración |
+| Tabla productos | Columnas presentacion, unidades_por_caja, unidades_por_bulto, compatibles, alternativos, disponibilidad, sku, marca, peso_kg, dimensiones |
+| Tabla cotizaciones | Registro de cada envío por WhatsApp |
+| Tabla pedidos | Pedidos del checkout; alta solo por la RPC crear_pedido |
+
+REGLAS OBLIGATORIAS
+- Antes de tocar nada, inspeccioná el repositorio, ubicá cada archivo citado y confirmá que el código coincide con lo descrito. Si algo cambió, buscá el equivalente por texto visible y anotá la diferencia.
+- Trabajá en una rama (por ejemplo, mejoras-auditoria-dic26) y sobre la web existente. No hagas maquetas aisladas ni reconstrucciones.
+- No cambies ni elimines URLs existentes, salvo en las tareas que lo indiquen con su condición previa. Toda URL retirada lleva una redirección 301 a su equivalente, se saca del sitemap y se actualizan los enlaces internos.
+- No inventes precios, stock, medidas, certificaciones, reseñas, clientes ni datos técnicos. Todo dato que dependa del dueño queda marcado [VALIDAR] y no se publica hasta tenerlo.
+- No publiques en producción, no gastes dinero, no actives campañas, no envíes mensajes ni pedidos reales y no borres datos sin aprobación expresa del dueño.
+- Si falta un dato crítico para una tarea, aislala y seguí con las independientes.
+- No marques como hecha una prueba que solo describiste.
+
+ORDEN DE EJECUCIÓN (por dependencias)
+1. QO-01
+2. QO-02
+3. POP-01
+4. ENV-01
+5. CL-01
+6. A11Y-01
+7. CLM-01
+8. UV-01 (estructura de datos + interfaz)
+9. HM-01
+10. CMP-01
+11. MED-01
+12. TAP-01
+13. RED-01
+14. CAN-01 y ZON-01 (solo con datos de Search Console)
+15. PRC-01 (después de DEC-02)
+16. BOL-01
+17. Tareas fuera del código (sección 5)
+
+======================================================================
+1. TAREAS DE CÓDIGO Y CONTENIDO, POR ID
+======================================================================
+
+----------------------------------------------------------------------
+QO-01 · La medida no puede convertirse en cantidad (P0)
+----------------------------------------------------------------------
+URL / ARCHIVO: /carga-rapida · lib/matcher.ts → parseLinea.
+
+PROBLEMA COMPROBADO
+"toallas intercaladas 20x36" devuelve cantidad 36. "bolsas 80x110" y "bolsas 80 × 110" devuelven 110. La regex que busca "texto x número" al final atrapa la medida.
+
+MODIFICACIÓN
+1. Antes de buscar la cantidad, detectá medidas con /(\d+(?:[.,]\d+)?)\s*[x×X]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×X]\s*\d+(?:[.,]\d+)?)?\s*(mm|cm|m)?/. Guardalas en `medida`, normalizadas como "20x36", y reemplazalas en el texto por un marcador neutro.
+2. Recién después aplicá las reglas de cantidad existentes sobre el texto sin medida.
+3. Si no queda ningún número de cantidad, devolvé cantidad null (no 1). La interfaz muestra el campo vacío, marcado "Completá la cantidad", y no deja agregar ese renglón hasta completarlo.
+4. Reconocé la unidad escrita (caja, cajas, paquete, paquetes, pack, bulto, bultos, bidón, bidones, unidad, u., rollo, rollos) y devolvela en `unidad`.
+5. La medida se usa en rank como token que suma puntaje. Si el producto elegido tiene otra medida, el renglón queda en "duda".
+
+CASOS QUE TIENEN QUE PASAR (prueba automatizada nueva, por ejemplo lib/matcher.test.ts con el runner disponible; si no hay, agregá vitest como devDependency)
+| Texto pegado | cantidad | unidad | medida |
+|---|---|---|---|
+| "12 cajas de toallas intercaladas blancas 20x36" | 12 | caja | 20x36 |
+| "3 paquetes de bolsas 80x110" | 3 | paquete | 80x110 |
+| "2 dispensers de toallas" | 2 | null | null |
+| "1 producto inexistente XYZ" | 1 | null | null |
+| "toallas x 12" | 12 | null | null |
+| "toallas intercaladas 20x36" | null | null | 20x36 |
+| "bolsas 80x110" | null | null | 80x110 |
+| "bolsas 80 × 110" | null | null | 80x110 |
+| "toallas intercaladas 20x36 - 12" | 12 | null | 20x36 |
+| "bolsas consorcio 80x110<TAB>3" | 3 | null | 80x110 |
+| "Toallas 20 x 36 cm; 5" | 5 | null | 20x36 |
+| "lavandina 5 litros x 4" | 4 | null | null (los litros quedan en el texto) |
+
+ACEPTACIÓN
+La tabla completa pasa. En /carga-rapida, pegar "bolsas 80x110" muestra la cantidad vacía y el aviso, nunca 110.
+
+----------------------------------------------------------------------
+QO-02 · Nada se agrega ni se sustituye en silencio (P0)
+----------------------------------------------------------------------
+URL / ARCHIVO: /carga-rapida · components/QuickOrder.tsx.
+
+PROBLEMA COMPROBADO
+- Los renglones en "duda" (puntaje < 0,75 o menos de 0,12 de diferencia con el segundo) se agregan con la primera sugerencia. Ejemplo: "3 paquetes de bolsas 80x110" termina como "Bolsa Negra Consorcio".
+- La unidad escrita se descarta.
+
+ESTADO FINAL
+Cada renglón tiene uno de cuatro estados.
+| Estado | Cuándo | Qué ve el cliente |
+|---|---|---|
+| ✓ Reconocido | Coincidencia segura | Foto, nombre, unidad y cantidad editables |
+| ? Elegí una opción | Coincidencia dudosa | 2 a 4 opciones con foto y nombre completo; la opción elegida no viene marcada |
+| ! No lo encontramos | Sin coincidencia | Texto original + "Lo agregamos como consulta" |
+| Completá la cantidad | Cantidad null | Campo de cantidad vacío |
+
+MODIFICACIÓN
+1. El botón "Agregar al pedido" queda deshabilitado mientras haya renglones "?" sin elegir o con cantidad vacía. Texto del botón: "Revisá 2 renglones para continuar", con el número real.
+2. Los renglones "!" se agregan como ítem libre "(a consultar)" con el texto original completo, incluida la medida.
+3. Duplicados: si dos renglones apuntan al mismo producto, mostrá "Este producto aparece 2 veces" con la opción "Sumar cantidades" o "Dejar separados".
+4. La unidad detectada se guarda en el ítem del carrito (campo nuevo `unidadPedida`) y viaja al mensaje de WhatsApp.
+5. Botón "Copiar lista revisada", que copia al portapapeles el texto final, y botón "Descargar CSV".
+6. Archivos: aceptá .txt, .csv y .tsv de hasta 200 KB. Rechazá otros tipos con el mensaje "Subí un archivo .txt o .csv de hasta 200 KB".
+
+MÓVIL
+Cada renglón en tarjeta vertical; las opciones en lista con foto de 48 px; botón principal fijo abajo con el contador de pendientes.
+
+EVENTOS
+- carga_rapida_detectar: parámetros renglones, reconocidos, dudas, no_encontrados.
+- carga_rapida_agregar: parámetros renglones_agregados.
+
+ACEPTACIÓN
+Con estas cuatro líneas:
+  12 cajas de toallas intercaladas blancas 20x36
+  3 paquetes de bolsas 80x110
+  2 dispensers de toallas
+  1 producto inexistente XYZ
+- No se puede agregar nada hasta elegir la opción de bolsas y la de dispensers.
+- El WhatsApp final contiene "12 cajas x Toallas Intercaladas Blancas 20x36 cm" y "1 producto inexistente XYZ (a consultar)".
+- Ningún renglón desaparece.
+
+----------------------------------------------------------------------
+POP-01 · El pop-up no interrumpe la compra (P1)
+----------------------------------------------------------------------
+URL / ARCHIVO: todas · components/Shop.tsx → PromoPopup.
+
+PROBLEMA COMPROBADO
+Capa a pantalla completa a los 3,5 s en /, /producto/* y /productos/*, en 360, 390, 768 y 1440 px. Tapa el selector de cantidad.
+
+MODIFICACIÓN
+1. Mostralo solo en "/".
+2. Condiciones: después de 20 segundos de permanencia o del 50% de scroll, lo que ocurra primero.
+3. Frecuencia: una vez cada 7 días por navegador (localStorage "ibarra-popup-visto" con fecha, dentro de try/catch).
+4. No se muestra si la URL tiene utm_source, gclid o fbclid, ni si el carrito tiene ítems.
+5. En fichas y categorías, el evento vigente se muestra solo en la franja de evento existente, que se puede cerrar y no tapa contenido.
+6. Cierre con Escape, con clic fuera y con el botón "Cerrar" de al menos 44×44 px. El foco vuelve al elemento anterior.
+
+ACEPTACIÓN
+- En /producto/toallas-intercaladas-blancas-20x36 no aparece ninguna capa en 60 segundos.
+- En "/" aparece una sola vez a los 20 s y no vuelve a aparecer al recargar.
+
+----------------------------------------------------------------------
+ENV-01 · Una sola regla de envío en todo el sitio (P1)
+----------------------------------------------------------------------
+URL / ARCHIVO: franja superior (AnnouncementBar), hero de la home, sellos, carrito (CartProvider), checkout, /envios-y-entregas, plantilla de zonas, landings · data/tienda.json → envioGratis.
+
+COMPROBACIÓN PREVIA
+Preguntale al dueño si sigue vigente "envío gratis desde $150.000 en CABA y GBA para pedidos elegibles" y qué productos son voluminosos.
+- Si sigue vigente: aplicá lo que sigue.
+- Si cambió: cambiá solo minimo y zonas en tienda.json y repetí las pruebas.
+
+MODIFICACIÓN
+1. Agregá a tienda.json → envioGratis los campos zonas ["caba","gba"] y textoCorto. Creá un único helper textoEnvio() en lib/promos.ts. Ninguna plantilla debe escribir "$150.000" a mano.
+2. Textos exactos:
+   - Franja y hero: "Envío gratis desde $150.000 en CABA y GBA en pedidos elegibles · Ver condiciones" (enlace a /envios-y-entregas).
+   - Páginas de zona de CABA: "Envío gratis desde $150.000 en pedidos elegibles."
+   - Carrito sin precios: "El costo de envío te lo confirmamos antes de cerrar el pedido. Envío gratis desde $150.000 en CABA y GBA en pedidos elegibles." No muestres "te faltan $X" cuando no hay precio.
+   - Carrito con precios y zona CABA/GBA: muestra lo que falta. Si hay un producto marcado voluminoso, el texto es "Este pedido incluye productos voluminosos: el envío se cotiza aparte".
+3. Agregá a productos la columna booleana excluye_envio_gratis (default false), editable en el panel. Marcá como [VALIDAR] carros y contenedores hasta que el dueño confirme.
+4. En el mensaje de WhatsApp, "Supera el mínimo para envío gratis" solo aparece si hay precio, la zona es CABA o GBA y no hay voluminosos.
+
+PRUEBAS (cuando haya precios; hasta entonces, prueba unitaria del helper)
+- $149.999, $150.000 y $150.001.
+- Pedido común, voluminoso y mixto.
+- Zona CABA, GBA y "otra".
+- Un descuento que deja el total por debajo del umbral. El umbral se evalúa sobre el neto con descuentos.
+
+MÓVIL
+La franja debe leerse completa o rotar sin tapar el botón del carrito. No puede superponerse con el botón de WhatsApp.
+
+ACEPTACIÓN
+Buscar "envío gratis" en el HTML de /, una ficha, una zona, /envios-y-entregas y el checkout devuelve siempre la condición "en CABA y GBA" y "pedidos elegibles".
+
+----------------------------------------------------------------------
+CL-01 · Afirmaciones de bolsas de óbito con respaldo (P0)
+----------------------------------------------------------------------
+URL: /productos/bolsas-de-obito y las 7 fichas de bolsas de óbito (descripciones en la tabla productos).
+
+PROBLEMA COMPROBADO
+Las descripciones dicen "Aprobada por ANMAT", "garantiza hermeticidad total" y "contención total de fluidos biológicos" sin documento visible.
+
+COMPROBACIÓN PREVIA
+Pedile al dueño el documento (registro, certificado o ficha del fabricante) que respalde cada afirmación.
+- Si existe: subilo como PDF, cargalo en productos.ficha_tecnica_url y mostralo en la ficha como "Documentación técnica (PDF)". Usá el texto exacto del documento.
+- Si no existe: eliminá esas tres afirmaciones. Reemplazalas por datos verificables:
+  "Bolsa de óbito de PVC [espesor VALIDAR] micrones, [medida] m, color [color]. Cierre central longitudinal. Bolsillo exterior para identificación. Presentación: paquete x [VALIDAR] unidades."
+
+TONO
+Institucional y sobrio. Sin emojis, sin "OFF" llamativo ni urgencia en esta categoría. El H1 se mantiene "Bolsas de óbito (mortuorias)".
+
+SELECTOR
+En las fichas mostrá una tabla "Medidas disponibles" con Tamaño (Neonatal, Pediátrica, Adulto, Adulto obeso), Medida, Color y enlace a cada ficha. Así nadie cotiza una medida equivocada.
+
+ACEPTACIÓN
+Ninguna página contiene "ANMAT", "hermeticidad total" ni "garantiza" sin un PDF enlazado accesible (código 200).
+
+----------------------------------------------------------------------
+A11Y-01 · Contraste del dorado (P1)
+----------------------------------------------------------------------
+PROBLEMA COMPROBADO (cálculo WCAG)
+| Combinación | Contraste |
+|---|---|
+| #b08a3a sobre crema #f6f2ea | 2,85:1 |
+| Blanco sobre #b08a3a | 3,21:1 |
+| #b08a3a sobre #1a4a44 | 3,11:1 |
+
+MODIFICACIÓN
+1. Creá el token --gold-text: #7d5f1f (5,33:1 sobre crema; 5,95:1 sobre blanco) y usalo en todo texto dorado sobre fondo claro: eyebrows, precios tachados, etiquetas y enlaces.
+2. Mantené --gold #b08a3a para fondos, bordes e íconos.
+3. Botón dorado: texto #17221f (4,58:1).
+4. Texto dorado sobre verde: solo en tamaños de 24 px o más, o 19 px en negrita; para tamaños menores usá #d9b66a (5,15:1 sobre #1a4a44).
+
+ACEPTACIÓN
+axe o Lighthouse sin errores de contraste en /, una ficha, una categoría y /carga-rapida. Además, revisá con una herramienta de contraste los textos sobre imagen o video.
+
+----------------------------------------------------------------------
+CLM-01 · Afirmaciones comerciales (P1)
+----------------------------------------------------------------------
+PROBLEMA COMPROBADO
+Están publicadas sin respaldo visible:
+1. "Más elegido" (data/tienda.json → escalas[2].tag).
+2. "Stock permanente" (bandas).
+3. "Si no cumplimos el plazo de entrega, lo resolvemos en el día".
+4. "Financiación a 30, 60 y 90 días para cuentas corrientes".
+5. "Proveedor de hospitales y del GCBA".
+
+MODIFICACIÓN
+1. Eliminá "Más elegido" (no hay dato de ventas). Dejá "Mejor precio" en el tramo de 24, que es un hecho de la escala.
+2. Para cada una de las otras cuatro, pedile al dueño confirmación escrita.
+   - Si confirma: mantenela.
+   - Si no confirma: sacala de bandas, fichas y landings. Reemplazá "Stock permanente" por "Consultá disponibilidad".
+
+ACEPTACIÓN
+Lista de frases con su estado (confirmada / retirada) en el registro de cambios.
+
+----------------------------------------------------------------------
+UV-01 · Unidad de venta definida de punta a punta (P0)
+----------------------------------------------------------------------
+URL: las 68 fichas, tarjetas, PackSelector, carrito, checkout, presupuesto (/pedido/[token]), WhatsApp, panel admin.
+
+PROBLEMA COMPROBADO
+- presentacion es null en los 68 productos.
+- El selector dice "Cantidad · unidades" y "Llevando 12".
+- Las preguntas frecuentes dicen "por caja o bulto".
+- El WhatsApp dice "12 x Toalla Intercalada".
+
+DATOS
+1. Migración reversible: agregá productos.unidad_venta text, con check en ('unidad','paquete','caja','bulto','bidon','rollo','pack'), y productos.contenido_unidad text (máximo 120 caracteres). Ejemplo: "10 paquetes x 150 toallas". Ese ejemplo es ilustrativo; no lo cargues sin el dato real.
+2. Panel: los campos son obligatorios para marcar un producto como visible. El listado muestra un aviso "Sin unidad de venta" en rojo.
+3. Respaldo: mientras un producto no tenga unidad cargada, la interfaz dice "unidades" y agrega "Consultá la presentación" junto al selector.
+
+INTERFAZ
+| Lugar | Texto |
+|---|---|
+| Tarjeta | "Se vende por caja · 10 paquetes x 150 toallas" (con los datos reales) |
+| Encabezado del selector de tramos | "Descuento por cantidad de cajas" |
+| Tramos | "6 cajas −5%", "12 cajas −10%", "24 cajas −15%" |
+| Campo | "Cantidad de cajas" |
+| Botón | "Agregar 12 cajas" |
+| Carrito y presupuesto | "12 cajas · Toallas Intercaladas Blancas 20x36 cm" |
+| WhatsApp | "• 12 cajas x Toallas Intercaladas Blancas 20x36 cm (−10% por cantidad)" |
+
+- Ayuda bajo el campo: "¿Necesitás otra cantidad? Escribila; el descuento se ajusta solo."
+- Preguntas frecuentes de categoría papeles: reemplazá "Sí, todos los papeles se venden por caja o bulto" por una respuesta generada desde los datos: "Se vende por {unidad_venta}: {contenido_unidad}".
+
+ACEPTACIÓN
+- En la ficha 20x36 se lee la unidad en el primer pantallazo de 1440 px y antes del botón en 390 px.
+- Al elegir 12 y enviar, el WhatsApp dice "12 cajas".
+- La prueba "12 cajas" vs "12 toallas" queda documentada con capturas.
+
+----------------------------------------------------------------------
+HM-01 · Home: primer pantallazo y largo (P1)
+----------------------------------------------------------------------
+URL / ARCHIVO: / · app/page.tsx, components/Fx.tsx (AnnouncementBar), franja de evento, components/Header.tsx.
+
+PROBLEMA COMPROBADO
+- En 390×844 el H1 está en y=594–695 y no hay botones de acción a la vista.
+- Hay 3 franjas antes del contenido.
+- La home mide 29.142 px y tiene 18 bloques H2.
+
+ESTADO FINAL EN 390×844 (sin desplazarse)
+Se ve, en este orden:
+1. Franja única (36 px) con texto rotativo de una línea.
+2. Encabezado (72 px) con logo, buscador, favoritos, cotización y menú.
+3. Eyebrow: "FABRICANTES Y DISTRIBUIDORES · DESDE 1985".
+4. H1: "Fabricamos y distribuimos limpieza institucional" (mantener el texto actual).
+5. Bajada: "Papeles, químicos, bolsas y dispensers por mayor para empresas, consorcios e instituciones. Reparto propio en CABA y GBA en 24–48 hs hábiles."
+6. CTA principal: botón verde de ancho completo, "Ver catálogo" → /productos.
+7. CTA secundario: botón contorno "Cotizar por WhatsApp" → wa.me con texto "Hola Ibarra Insumos! Quiero cotizar insumos de limpieza."
+8. Tres sellos en una fila: "Factura A y B" · "Reparto propio" · "Hasta −15% por cantidad".
+
+FRANJA SUPERIOR
+- La franja de evento se fusiona con la de anuncios: cuando hay evento, ocupa el lugar de la franja de anuncios.
+- El video de la planta pasa debajo del primer pantallazo en el celular. En escritorio queda a la derecha del texto, en una grilla 6/6.
+- Con prefers-reduced-motion o con datos móviles (navigator.connection.saveData), se muestra la imagen fija /img/marca/planta.webp.
+
+ORDEN FINAL DE BLOQUES — CELULAR
+1. Primer pantallazo
+2. Categorías (grilla 2×5)
+3. Productos destacados (carrusel horizontal)
+4. Soluciones por rubro
+5. Cómo comprar (3 pasos)
+6. Dispensers en comodato
+7. Kits
+8. Fábrica (video + 3 datos)
+9. Testimonios (solo los verificados del panel)
+10. Preguntas frecuentes (6)
+11. Contacto
+12. Pie
+
+ORDEN FINAL DE BLOQUES — ESCRITORIO
+Mismo orden. Categorías en 5 columnas y destacados en 4 columnas.
+
+BLOQUES QUE SE RETIRAN O SE FUSIONAN
+| Bloque | Destino |
+|---|---|
+| "Descuentos por cantidad en todo el catálogo" | Se fusiona en "Cómo comprar" |
+| "Productos que se notan en cada rincón" (video de limpieza) | Se mueve a /nuestra-fabrica |
+| "¿Cuánto te rinde?" | Se mueve a /herramientas |
+| "Términos de limpieza institucional" | Se mueve a /guias |
+| "Comprá mejor con nuestras guías" | Se reduce a un enlace |
+| "Recibí las ofertas mayoristas antes que nadie" | Pasa al pie |
+| "Hasta −15% llevando por cantidad" (banner) | Se elimina, porque repite el sello |
+
+No elimines contenido indexable sin moverlo. Verificá que cada bloque movido siga accesible y enlazado.
+
+ACEPTACIÓN
+- Captura en 390×844 con H1, bajada y los dos CTA visibles.
+- La home mide ≤ 14.000 px en 390.
+- La comparación SEO de la home mantiene title, description, canonical, H1 y JSON-LD.
+
+----------------------------------------------------------------------
+CMP-01 · Compatibilidad dispenser ↔ recarga con datos (P1)
+----------------------------------------------------------------------
+URL / ARCHIVO: /compatibilidad, fichas de dispensers y de papeles/jabón/alcohol, /dispensers-en-comodato · components/Tools.tsx (Compatibilidad) · columna productos.compatibles.
+
+PROBLEMA COMPROBADO
+- compatibles está vacío en los 9 dispensers y los 9 papeles.
+- La ficha 20x36 dice "compatible con dispenser extendido", que no existe en el catálogo.
+
+COMPROBACIÓN PREVIA
+Pedile al dueño, por cada dispenser, el tipo y la medida máxima de recarga, y por cada toalla o papel, su medida y su plegado.
+- Con los datos: cargá compatibles en ambos sentidos.
+  - La ficha del dispenser muestra "Recargas compatibles" con tarjetas y botón "Agregar".
+  - La ficha de la recarga muestra "Va en estos dispensers".
+  - Si la recarga solo va en algunos modelos, agregá "Si tu dispenser es de otra marca, mandanos una foto".
+- Sin los datos: no muestres compatibilidad por modelo. Mostrá el bloque:
+  "¿Qué recarga usa tu dispenser? Mandanos una foto del equipo y te decimos cuál pedir."
+  Botón: "Enviar foto por WhatsApp" → wa.me con texto "Hola! Les mando la foto de mi dispenser para saber qué recarga usa."
+- En cualquier caso: eliminá "Compatible con dispenser extendido" de la 20x36 hasta tener el modelo.
+
+COMODATO
+En /dispensers-en-comodato, cada dispenser lleva el botón "Pedir en comodato", que agrega el dispenser al carrito con motivo "Comodato" y precio "sin cargo sujeto a consumo". Las condiciones se muestran en 4 líneas:
+- El equipo sigue siendo de Ibarra.
+- Se mantiene comprando las recargas compatibles.
+- Instalación en CABA y GBA.
+- Si se discontinúa la compra, se coordina la devolución.
+
+ACEPTACIÓN
+Ninguna página afirma una compatibilidad que no esté en compatibles. Ambos sentidos se ven en dos fichas de prueba.
+
+----------------------------------------------------------------------
+MED-01 · Medición desde la búsqueda hasta la recompra (P1)
+----------------------------------------------------------------------
+REFERENCIA DE COTIZACIÓN
+- Al enviar por WhatsApp, generá una referencia aleatoria C- + 5 caracteres en mayúsculas (sin datos personales).
+- Guardala en cotizaciones.ref (columna nueva, única) e incluila al final del mensaje: "Ref: C-7K2QX".
+- El checkout ya tiene IBA-####.
+- En el panel, Cotizaciones permite buscar por ref y cambiar la etapa (ya existen: nueva, contactado, presupuesto enviado, negociación, venta confirmada, perdida, recurrente).
+
+EVENTOS
+Enviá cada evento a la tabla eventos (sistema propio existente, lib/registro.ts) y, cuando exista, a GA4 mediante gtag.
+Prohibido enviar a analítica nombres, teléfonos, emails, CUIT, direcciones, texto libre de observaciones o el contenido de listas.
+
+| Evento | Disparador | Parámetros | Fuente de verdad |
+|---|---|---|---|
+| view_item | Carga de ficha | item_id=slug, item_category | GA4 |
+| search | Búsqueda con resultados | search_term (máximo 60 caracteres, sin números de más de 6 dígitos) | GA4 + eventos |
+| busqueda_sin_resultados | Búsqueda con 0 resultados | search_term | eventos (tabla propia) |
+| seleccionar_variante | Cambio de variante o medida | item_id | GA4 |
+| add_to_cart | Agregar | item_id, quantity, unidad | GA4 |
+| carga_rapida_detectar / carga_rapida_agregar | Ver QO-02 | Ver QO-02 | eventos |
+| view_cart | Abrir el resumen | items | GA4 |
+| generate_lead_whatsapp | Clic en "Enviar por WhatsApp" | ref, items_count | cotizaciones (fila creada) |
+| begin_checkout | Paso 1 del checkout | items | GA4 |
+| pedido_enviado | RPC crear_pedido OK | numero (IBA-####) | tabla pedidos |
+| error_formulario | Validación fallida | campo (nombre del campo, sin el valor) | GA4 |
+| consulta_calificada / presupuesto_enviado / pedido_ganado / recompra | Cambio de etapa en el panel | ref o numero | Panel (offline) |
+
+- Deduplicación: un generate_lead_whatsapp por ref; un pedido_enviado por numero.
+- Un clic en WhatsApp no es una consulta. La consulta existe cuando ventas marca "contactado" con esa ref.
+
+UTM
+- Guardá utm_source, utm_medium, utm_campaign y gclid de la primera visita en sessionStorage.
+- Adjuntalos a la fila de cotizaciones y pedidos (columnas nuevas origen_utm jsonb).
+- No incluyas UTMs en el texto del WhatsApp.
+
+ACEPTACIÓN
+- Con el modo de depuración de GA4 (cuando exista) se ven los eventos de un recorrido completo.
+- En la base, la fila de cotizaciones tiene ref y UTM.
+- El mensaje de WhatsApp termina en "Ref: C-XXXXX".
+
+----------------------------------------------------------------------
+TAP-01 · Objetivos táctiles (P2)
+----------------------------------------------------------------------
+PROBLEMA COMPROBADO
+Migas de pan, chips de categoría, "Ver ofertas" y algunos enlaces miden menos de 24 px de alto: entre 6 y 56 elementos por pantalla según la ruta, en 360–1440.
+
+MODIFICACIÓN
+- Altura mínima de 24 px y separación de 8 px.
+- 44 px para controles principales: cantidad, cerrar, agregar, menú.
+- En migas: padding vertical de 6 px.
+
+ACEPTACIÓN
+Script de Playwright que mida todos los a, button, input y select visibles en el primer 300% de la página, en 360 px, sin ninguno por debajo de 24×24 (salvo enlaces dentro de párrafos de texto).
+
+----------------------------------------------------------------------
+RED-01 · Redirecciones en un salto (P2)
+----------------------------------------------------------------------
+PROBLEMA COMPROBADO
+https://www.ibarrainsumos.com.ar/productos/ responde 308 a https://ibarrainsumos.com.ar/productos/, que después redirige a /productos.
+
+MODIFICACIÓN
+En Vercel (Settings → Domains), www → apex con redirección permanente. Agregá en next.config.ts una regla que quite la barra final en el mismo salto, o un middleware que normalice host y barra juntos.
+No toques el DNS si se gestiona en otra cuenta: documentá el paso para el dueño.
+
+ACEPTACIÓN
+curl -I a www.../productos/ devuelve un solo 301/308 directo a https://ibarrainsumos.com.ar/productos.
+
+----------------------------------------------------------------------
+CAN-01 · Toalla Intercalada genérica vs. variantes (P1, condicional)
+----------------------------------------------------------------------
+URL: /producto/toallas-intercaladas, /producto/toallas-intercaladas-blancas-20x36, /producto/toallas-intercaladas-blancas-20x24.
+
+COMPROBACIÓN PREVIA
+Search Console, 16 meses, filtro de página por cada URL: impresiones, clics y consultas que comparten.
+- Si la genérica tiene impresiones propias en consultas sin medida ("toallas intercaladas por mayor"):
+  - Mantenela y convertila en "Elegí tu medida".
+  - H1: "Toallas intercaladas por mayor".
+  - Tabla de variantes (medida, color, plegado [VALIDAR], unidad de venta) con enlace a cada ficha.
+  - Quitá el botón de agregar de la genérica y reemplazalo por "Elegí la medida".
+  - Title: "Toallas intercaladas por mayor: 20x24 y 20x36 | Ibarra Insumos".
+  - Las variantes enlazan a la genérica con el ancla "Ver todas las medidas de toallas intercaladas".
+- Si no tiene impresiones y las variantes sí:
+  - 301 de la genérica a la variante más vendida, según confirme el dueño.
+  - Sacala del sitemap.
+  - Actualizá los enlaces internos y los kits que la referencian (data/tienda.json → kits y complementos).
+- Sin acceso a Search Console: aplicá la primera opción, que no borra nada.
+
+ACEPTACIÓN
+La genérica ya no tiene botón de agregar sin medida, y las tres URLs responden 200 o 301 según la rama elegida, documentada.
+
+----------------------------------------------------------------------
+ZON-01 · Páginas de zona (P1, condicional y sin cambios masivos)
+----------------------------------------------------------------------
+PATRÓN
+/zonas/{intención}-en-{barrio}: 151 páginas en sitemap-seo.xml. Cada barrio tiene "productos-de-limpieza-por-mayor" y "distribuidora-de-limpieza", y algunos una intención de rubro.
+
+PROBLEMA COMPROBADO
+Similitud de 5-gramas del contenido principal:
+| Par | Similitud |
+|---|---|
+| Constitución "por mayor" vs "distribuidora" | 0,34 |
+| Constitución "por mayor" vs Flores "por mayor" | 0,40 |
+| Constitución "distribuidora" vs "clínicas" | 0,47 |
+La política de Google sobre páginas puerta incluye páginas por ciudad o región que canalizan a una sola página.
+
+REGLAS
+1. No crees más páginas de zona.
+2. Exportá de Search Console las 151 URLs con impresiones y clics de 90 días.
+   - Más de 50 impresiones: enriquecé esa página con datos reales de logística (día de reparto en el barrio [VALIDAR], plazo, rubro con demanda), sin repetir párrafos de otras.
+   - Entre 1 y 50: mantenela sin cambios.
+   - 0 impresiones y existe la gemela de la misma intención en el mismo barrio ("distribuidora" ↔ "por mayor"): 301 de la de menor rendimiento a la otra, sacala del sitemap y actualizá el índice /zonas. Antes de ejecutar, presentá la lista al dueño y esperá aprobación.
+3. En todas, el texto de envío pasa a usar textoEnvio() (ENV-01).
+
+SIN ACCESO A SEARCH CONSOLE
+Solo aplicá el punto 3 y dejá el resto pendiente.
+
+ACEPTACIÓN
+Lista de URLs con decisión y motivo. Las redirigidas responden 301, salen del sitemap y no quedan enlaces internos hacia ellas.
+
+----------------------------------------------------------------------
+PRC-01 · Promociones y descuentos (P2, depende de DEC-02)
+----------------------------------------------------------------------
+COMPORTAMIENTO ACTUAL COMPROBADO EN EL CÓDIGO
+- El tramo se calcula por producto (5 → 0%, 6 → 5%, 11 → 5%, 12 → 10%, 23 → 10%, 24 → 15%). 3 unidades de A + 3 de B no suman tramo.
+- La oferta del mes reemplaza al tramo si es mayor.
+- El kit tiene descuento fijo.
+- El cupón se aplica como "adicional" sobre el total.
+- Todo se calcula en el navegador y los cupones están en data/tienda.json, visibles para cualquiera.
+
+DECISIÓN DEC-02 (el dueño)
+1. ¿El cupón se acumula con el tramo?
+2. ¿El tramo es por producto o por familia?
+3. ¿El kit admite cupón?
+No elijas vos. Mientras no haya respuesta, mantené el comportamiento actual y mostrá en el carrito, debajo del cupón, la línea "Los descuentos se confirman en el presupuesto".
+
+CUANDO HAYA PRECIOS
+- Mové el cálculo a una función del servidor (RPC o ruta /api/cotizar) que reciba slugs, cantidades y cupón y devuelva precios y descuentos.
+- Los cupones se validan en el servidor (tabla cupones existente) y no se publican en el JSON.
+
+PRUEBAS
+5/6, 11/12, 23/24, bajar de 24 a 23, 6 del mismo producto vs 3+3, cupón vencido, cupón con mínimo, kit + cupón. Para cada caso, contrastá el beneficio anunciado, el aplicado, el resumen y el mensaje.
+
+----------------------------------------------------------------------
+BOL-01 · Relación con bolsasmortuoriasibarra.com.ar (P2)
+----------------------------------------------------------------------
+No modifiques ese dominio.
+
+EN IBARRAINSUMOS.COM.AR
+- En /productos/bolsas-de-obito, agregá debajo del listado: "También podés cotizar esta línea en nuestro sitio especializado bolsasmortuoriasibarra.com.ar", con rel normal.
+- Mantené allí las fichas completas con medidas.
+
+PARA EL DUEÑO (no automático)
+- Que el sitio especializado enlace a ibarrainsumos.com.ar.
+- Que publique las mismas medidas.
+- Que no use afirmaciones distintas.
+- Que muestre los datos de empresa.
+
+VALIDACIÓN
+En Search Console, consultas "bolsas mortuorias" y "bolsas de óbito": qué dominio aparece para cada una. Si compiten por la misma consulta, documentalo y proponé al dueño qué dominio será el principal para cada término.
+
+----------------------------------------------------------------------
+SCH · Datos estructurados (mantener)
+----------------------------------------------------------------------
+Estado comprobado:
+| Página | Tipos |
+|---|---|
+| Fichas | ItemPage, BreadcrumbList, FAQPage |
+| Categorías | CollectionPage, BreadcrumbList |
+| Global | WholesaleStore/Organization, WebSite |
+
+- No agregues Product sin precio. Según la documentación de Google (developers.google.com/search/docs/appearance/structured-data/product), los fragmentos de producto necesitan una oferta, reseña o valoración, y no hay ninguna verificable.
+- No pongas precio 0, stock inventado ni estrellas.
+- Cuando el dueño cargue precios, el código existente emite Product + Offer, con sku, brand y availability tomados de la base. Validalo en Rich Results Test con la ficha 20x36 y una categoría.
+- Las preguntas frecuentes del JSON-LD deben coincidir palabra por palabra con las visibles. Si cambiás una (UV-01), cambiá ambas.
+
+======================================================================
+2. ESPECIFICACIÓN VISUAL
+======================================================================
+
+COLORES (actuales medidos → uso)
+| Token | Valor | Uso |
+|---|---|---|
+| --teal | #1a4a44 | Marca, botón primario, encabezados (9,97:1 con blanco) |
+| --gold | #b08a3a | Fondos, bordes e íconos; nunca texto sobre claro |
+| --gold-text (nuevo) | #7d5f1f | Texto dorado sobre claro (5,33:1 sobre crema) |
+| --gold-on-teal (nuevo) | #d9b66a | Texto dorado chico sobre verde (5,15:1) |
+| --cream | #f6f2ea | Fondo general |
+| --ink | #17221f | Texto principal |
+| --muted | #56706a | Texto secundario (4,8:1 sobre crema) |
+| --line | #ddd5c4 | Bordes |
+
+TIPOGRAFÍA
+- Las fuentes del proyecto (var(--font-head) y var(--font-body)).
+- Cuerpo 16 px, interlínea 1,6.
+- H1 en ficha: clamp(1.6rem, 3vw, 2.2rem). H1 en home: clamp(2rem, 4.6vw, 3.3rem). H2: 1.5–2rem.
+- Etiquetas y eyebrows: 12–13 px, mayúsculas, tracking 0,07em, color --gold-text.
+
+GRILLA
+- Ancho máximo 1200 px.
+- Márgenes laterales de 20 px en celular y 32 px en tablet.
+- Separación entre bloques: 56 px en celular y 88 px en escritorio.
+- Tarjetas: radio de 14 px, borde 1 px --line, imagen 1:1 sobre fondo blanco.
+
+BOTONES
+- Alto de 48 px (44 mínimo), radio de 12 px.
+- Primario: verde con texto blanco. Secundario: contorno verde. WhatsApp: verde #1f9d55 con texto blanco.
+- Foco: contorno dorado de 3 px con separación de 2 px (ya existe :focus-visible).
+
+ÍCONOS
+SVG de trazo 2 px (components/Icon.tsx). Sin emojis en navegación, H1, botones, tarjetas ni categorías (ya corregido en H1; revisá que no queden).
+
+FOTOS QUE FALTAN (las pide el dueño; no generes imágenes que agreguen características)
+- Por cada familia:
+  - Producto solo sobre fondo blanco, 1:1, mínimo 1200 px.
+  - Embalaje o caja con su etiqueta.
+  - Producto en uso (dispenser instalado en un baño real).
+- Toallas: paquete abierto mostrando el plegado.
+- Bolsas: medida con referencia de escala.
+- Fábrica: línea de producción y depósito con permiso del dueño.
+
+FICHA DE TOALLAS EN 390 px — ANTES Y DESPUÉS
+ANTES (medido)
+- La foto ocupa el primer pantallazo y el H1 está en y=621.
+- La unidad no figura.
+- Hay cuatro tramos grandes antes del campo de cantidad.
+- El pop-up tapa todo a los 3,5 s.
+
+DESPUÉS
+1. Migas en una línea.
+2. Foto 1:1 a 320 px de alto máximo, con miniaturas.
+3. H1 "Toallas Intercaladas Blancas 20x36 cm".
+4. Línea de datos: "Se vende por caja · {contenido_unidad}".
+5. Selector compacto en una fila de chips: "1 · 6 (−5%) · 12 (−10%) · 24 (−15%)", con la unidad en el encabezado.
+6. Campo de cantidad (− / campo / +).
+7. Botón "Agregar {n} cajas".
+8. Botón secundario "Consultar por WhatsApp".
+9. Bloque "Recargas y dispensers" (CMP-01), preguntas frecuentes y relacionados.
+10. Barra fija inferior (ya existe sticky-buy) con cantidad y botón.
+
+ESTADOS
+| Estado | Texto |
+|---|---|
+| Carga | Esqueleto de la tarjeta, sin texto "Cargando…" |
+| Vacío en búsqueda | "No encontramos “{término}”. Probá con otra palabra o pedínoslo por WhatsApp." + botón |
+| Error al enviar el pedido | "No pudimos enviar el pedido. Tus datos quedaron guardados. Probá de nuevo o mandalo por WhatsApp." |
+| Éxito | "Recibimos tu pedido IBA-####. Te confirmamos precio y entrega por WhatsApp o email en horario hábil (lunes a viernes de 8 a 17)." |
+
+======================================================================
+3. TEXTOS Y METADATOS PRIORITARIOS
+======================================================================
+
+- No cambies title, meta description, canonical ni H1 de páginas existentes salvo en estos casos.
+- CAN-01 (genérica de toallas): según la rama elegida.
+- /productos/bolsas-de-obito: description "Bolsas de óbito de PVC en tamaños neonatal, pediátrico, adulto y adulto obeso, en negro y rojo. Venta por mayor con reparto en CABA y GBA." Agregar espesor y presentación solo si se validan (CL-01).
+- Enlaces internos que hay que agregar:
+  - Ficha de dispenser → recargas compatibles, con ancla "{nombre de la recarga}".
+  - Recarga → dispensers.
+  - Toallas → /dispensers-en-comodato, con ancla "Pedí el dispenser en comodato".
+- ALT: el nombre exacto del producto + "– Ibarra Insumos". No describas detalles que no estén en la foto.
+
+======================================================================
+4. PRUEBAS OBLIGATORIAS ANTES DE CERRAR
+======================================================================
+
+ANTES DE EMPEZAR
+1. Capturas de /, /producto/toallas-intercaladas-blancas-20x36, /productos/papeles, /carga-rapida y /checkout en 360, 390, 768 y 1440 px.
+2. Comparación SEO base de todas las URLs de sitemap.xml y sitemap-seo.xml: title, description, canonical, robots, H1, JSON-LD y og. Guardala como JSON.
+
+DESPUÉS DE CADA ID
+1. npx tsc --noEmit y npm run build sin errores.
+2. Las pruebas unitarias nuevas (QO-01, helper de ENV-01, cálculo de tramos).
+3. Repetí la comparación SEO. Solo se aceptan las diferencias previstas por cada ID; documentá cada una.
+4. Playwright en 360/390/768/1440:
+   - Sin desplazamiento horizontal.
+   - Sin page errors.
+   - Primer pantallazo (HM-01).
+   - Sin pop-up en fichas (POP-01).
+   - Objetivos táctiles (TAP-01).
+5. Teclado: Tab por encabezado, menú, buscador, selector de cantidad, carrito y checkout. El foco siempre visible. Escape cierra paneles y el foco vuelve.
+6. Zoom al 200%: sin texto cortado en ficha y carrito.
+7. prefers-reduced-motion: sin animaciones ni video autoplay.
+8. Recorridos:
+   - A: ficha → 12 → WhatsApp con unidad y ref.
+   - B: las 4 líneas de QO-02.
+   - C: dispenser → recarga → comodato.
+   - D: tramos de PRC-01.
+   - E: envío de ENV-01.
+   - G: guardar lista, recargar, volver a pedir, editar, quitar, programar, enviar por WhatsApp. Sin conexión: el carrito queda guardado y aparece el botón "Copiar pedido".
+   Interceptá window.open para leer el mensaje sin abrir WhatsApp. No envíes nada real.
+
+REGISTRO FINAL
+Entregá un archivo CAMBIOS_AUDITORIA.md con:
+- Cada ID y su estado: hecho, parcial, pendiente de dato o pendiente de decisión.
+- Archivos modificados.
+- Evidencia: capturas y salida de pruebas.
+- Tareas manuales para el dueño.
+- Riesgos.
+- Cómo revertir: commit por ID y git revert {sha}; migraciones con su down.
+
+======================================================================
+5. TAREAS FUERA DEL CÓDIGO (preparar; ejecutar solo con aprobación)
+======================================================================
+
+GOOGLE SEARCH CONSOLE
+- Verificar la propiedad de dominio ibarrainsumos.com.ar.
+- Enviar sitemap.xml, sitemap-seo.xml y sitemap-imagenes.xml.
+- Exportar 16 meses por página y consulta (dato de entrada para CAN-01, ZON-01 y BOL-01).
+
+GOOGLE ANALYTICS 4 Y TAG MANAGER
+- Crear la propiedad y cargar el ID en una variable de entorno NEXT_PUBLIC_GA_ID.
+- Cargar gtag solo después del consentimiento (banner con "Aceptar" y "Solo necesarias").
+- Marcar como conversiones generate_lead_whatsapp y pedido_enviado.
+- Antes de configurar, verificar los eventos recomendados vigentes en support.google.com/analytics/answer/9267735.
+
+PERFIL DE EMPRESA DE GOOGLE
+- Revisar categoría principal ("Mayorista de productos de limpieza" o la más cercana disponible).
+- Horario: lunes a viernes de 8 a 17 [VALIDAR].
+- Si el depósito no atiende al público, configurar como empresa de servicio en una zona (CABA y GBA) y ocultar la dirección.
+- Subir fotos reales de la planta y las camionetas.
+- Pedir reseñas a clientes reales por WhatsApp con el enlace del perfil, sin incentivos.
+
+GOOGLE ADS (preparar; no activar)
+- Verificar las políticas vigentes y las longitudes antes de cargar: títulos de 30 caracteres y descripciones de 90 (los textos de abajo ya están medidos).
+- Activar primero la campaña A y después la B.
+- Postergar:
+  - Bolsas de óbito: tema sensible, con anuncios de tono institucional y solo con CL-01 resuelto.
+  - Performance Max, Shopping y Merchant Center: requieren precios finales y compra directa, que hoy no existen.
+  - Remarketing: requiere consentimiento y volumen.
+
+CAMPAÑA A — Toallas y dispensers (Búsqueda)
+- Localización: CABA y partidos del GBA con reparto real [VALIDAR lista], por presencia.
+- Grupos:
+  - "toallas intercaladas": [toallas intercaladas por mayor], "toallas intercaladas caja", "toallas intercaladas 20x36", "toallas intercaladas 20x24".
+  - "dispenser comodato": "dispenser en comodato", "dispenser toallas comodato", [dispensers en comodato].
+- Negativas: "casa", "hogar", "algodón", "toallón", "baño de mano bordada", "mercadolibre", "usado", "trabajo", "empleo".
+- Destinos:
+  - toallas → /producto/toallas-intercaladas (o la página "elegí tu medida" de CAN-01).
+  - comodato → /dispensers-en-comodato.
+- Conversión principal: generate_lead_whatsapp. Secundaria: pedido_enviado.
+- Títulos (15): Toallas Intercaladas x Caja | Fabricantes y Distribuidores | Entrega 24-48 hs CABA y GBA | Dispensers en Comodato | Hasta 15% Off por Cantidad | Factura A y B | Cotizá por WhatsApp | Reparto Propio desde 1985 | Toallas 20x36 y 20x24 cm | Precio de Fábrica Mayorista | Pedí tu Cotización Hoy | Para Oficinas y Empresas | Recargas para tu Dispenser | Compra Mensual Programada | Ibarra Insumos
+- Descripciones (4):
+  1. Toallas intercaladas por caja directo de fábrica. Reparto propio en CABA y GBA.
+  2. Armá tu lista, elegí la medida y recibí precio y fecha de entrega por WhatsApp.
+  3. Dispensers en comodato comprando las recargas compatibles. Factura A y B.
+  4. Descuentos por cantidad desde 6 cajas. Programá la entrega mensual de tu oficina.
+  La descripción 4 depende de UV-01 ("cajas") y la 3 de CMP-01.
+- Enlaces de sitio:
+  - Carga rápida → /carga-rapida
+  - Comodato → /dispensers-en-comodato
+  - Envíos → /envios-y-entregas
+  - Catálogo → /productos
+- Pausa: si en 30 días el costo por consulta calificada supera el máximo calculado abajo.
+- Ampliación: si está por debajo y hay presupuesto.
+
+CAMPAÑA B — Mayorista institucional (Búsqueda)
+- Grupos:
+  - "mayorista general": [productos de limpieza por mayor], "distribuidora de limpieza CABA", "insumos de limpieza para empresas".
+  - "consorcios": "insumos de limpieza para consorcios", "proveedor limpieza consorcio".
+- Destinos: /productos-de-limpieza-por-mayor, /proveedor-de-limpieza-para-consorcios, /insumos-de-limpieza-para-empresas.
+- Negativas: las de A + "receta", "casero", "cómo hacer", "curso", "precio unidad".
+- Títulos (15): Insumos de Limpieza Mayorista | Fabricantes y Distribuidores | Proveedor Institucional | Entrega 24-48 hs CABA y GBA | Factura A y B | Hasta 15% Off por Cantidad | Carga Rápida de tu Lista | Empresas y Consorcios | Hospitales y Escuelas | Desde 1985 en Buenos Aires | Cotizá por WhatsApp | Reparto Propio | Papeles, Químicos y Bolsas | Pedido Mensual Programado | Ibarra Insumos
+- Descripciones (4):
+  1. Papeles, químicos, bolsas y dispensers por mayor. Fabricamos y distribuimos.
+  2. Pegá tu lista de Excel o WhatsApp y te pasamos precio y fecha de entrega.
+  3. Reparto propio en CABA y GBA en 24 a 48 hs hábiles. Factura A y B.
+  4. Comodato de dispensers y pedido programado para tu empresa o consorcio.
+- Coherencia: el primer pantallazo de cada destino tiene que repetir la promesa del anuncio. El WhatsApp que se abre desde la landing empieza con "Hola! Vengo de Google y quiero cotizar…", sin UTMs en el texto.
+
+PRESUPUESTO HIPOTÉTICO (porcentajes, no montos)
+- A: 60%. B: 40%. Sin otras campañas hasta tener 30 conversiones por mes.
+
+COSTO MÁXIMO POR CONSULTA CALIFICADA (fórmula)
+  CPL_max = (Margen de contribución por pedido − costo de reparto por pedido) × pedidos esperados por cliente en 12 meses × tasa de cierre × (1 − ganancia objetivo sobre esa contribución)
+- Ejemplo ilustrativo, NO son datos de Ibarra: contribución $60.000, reparto $8.000, 6 pedidos por año, cierre 25% y ganancia objetivo 50%. Resultado: CPL_max = (52.000 × 6) × 0,25 × 0,5 = $39.000.
+- Reemplazá cada valor con los datos reales del dueño antes de fijar pujas.
+
+CONVERSIONES OFFLINE
+Cuando ventas marque "venta confirmada" en el panel, exportá ref + gclid + fecha + valor estimado a una planilla e importala en Google Ads. Antes, verificá el procedimiento vigente en support.google.com/google-ads/answer/2998031.
+
+INDICADORES SEMANALES (planilla del dueño)
+| Indicador | Fórmula | Fuente | Decisión |
+|---|---|---|---|
+| Tasa de cotización | generate_lead_whatsapp ÷ sesiones | GA4 | Si cae, revisar fichas |
+| Consultas recibidas | Filas de cotizaciones con etapa ≥ contactado | Panel | — |
+| Tiempo de respuesta | Promedio de horas entre la cotización y "contactado" | Panel | Si supera 4 h hábiles, reforzar la atención |
+| Tasa de cierre | Ventas confirmadas ÷ consultas calificadas | Panel | — |
+| Costo por cliente | Gasto en Ads ÷ clientes nuevos | Ads + panel | — |
+| Contribución después de publicidad | Contribución − gasto | Planilla | Si es negativa 2 semanas seguidas, pausar |
+| Recompra | Clientes con 2 o más pedidos en 90 días ÷ clientes | Panel | — |
+
+CONSULTA CALIFICADA
+Tiene al menos un producto del catálogo, una zona atendida y un contacto válido, y no es solo una consulta de precio por unidad para consumo final.
+
+GEO / AEO — PROTOCOLO MENSUAL
+Repetí estas 12 consultas el día 1 de cada mes en Google (con funciones de IA), ChatGPT Search, Gemini y Perplexity. Registrá fecha, motor, si menciona a Ibarra, URL citada, competidores y precisión.
+1. ¿Dónde pido toallas intercaladas por caja para una oficina en CABA?
+2. ¿Qué recarga usa mi dispenser de toallas intercaladas?
+3. ¿Quién entrega insumos de limpieza para consorcios en GBA?
+4. Fabricante de productos de limpieza institucional en Buenos Aires
+5. Dispensers en comodato en CABA
+6. Bolsas de óbito por mayor en Buenos Aires
+7. Distribuidora de limpieza en Parque Avellaneda
+8. Ibarra Insumos opiniones
+9. Ibarra Insumos envío gratis
+10. Proveedor de limpieza para hospitales en CABA con factura A
+11. Cuánto papel higiénico necesita una oficina de 50 personas por mes
+12. Diferencia entre toalla intercalada en Z y en V
+
+RESPUESTAS PARA PUBLICAR (preguntas frecuentes visibles + FAQPage; las [VALIDAR] no se publican hasta confirmar)
+1. En /dispensers-en-comodato:
+   "¿Qué recarga usa mi dispenser? Depende del modelo. Mandanos una foto del equipo por WhatsApp y te decimos qué toalla, papel o jabón le corresponde."
+2. En /proveedor-de-limpieza-para-consorcios:
+   "¿Entregan en GBA? Sí, con reparto propio en 24 a 48 horas hábiles en los partidos de [VALIDAR lista]. Facturamos a nombre del consorcio."
+3. En la página de toallas:
+   "¿Las toallas se venden por caja? Sí. Cada caja trae [VALIDAR contenido]. Podés pedir desde una caja; desde 6 cajas tenés 5% de descuento."
+4. En /envios-y-entregas:
+   "¿El envío es gratis? En CABA y GBA, desde $150.000 en pedidos elegibles. Productos voluminosos como carros o contenedores pueden tener costo, que te confirmamos antes de cerrar."
+5. En /fabrica-de-productos-de-limpieza:
+   "¿Son fabricantes? Sí. Fabricamos la mayoría de nuestros productos en la planta de Parque Avellaneda y distribuimos el resto. Detalle de qué se fabrica: [VALIDAR lista por categoría]."
+
+RASTREADORES
+robots.txt hoy permite todo salvo /admin. Antes de bloquear o habilitar agentes específicos de IA, consultá developers.openai.com/api/docs/bots y la guía de Google sobre búsqueda con IA, y distinguí rastreadores de búsqueda de rastreadores de entrenamiento. No crees archivos especiales como requisito: llms.txt ya existe y es opcional.
+
+RENDIMIENTO (PERF-01)
+- Corré PageSpeed Insights en móvil para /, la ficha 20x36, /productos/papeles y /carga-rapida.
+- Registrá datos de campo (si hay) por separado de los de laboratorio: LCP, CLS y, en campo, INP. Identificá el elemento LCP.
+- Prioridades esperadas, a confirmar con el informe: video del hero (preload="metadata" ya aplicado), imágenes de Supabase sin dimensiones, JavaScript del carrusel.
+- No informes puntajes que no hayas medido.
+
+EXPERIMENTOS (solo después de MED-01, con al menos 4 semanas de datos)
+EXP-01 — Botón fijo "Cotizar" en fichas móviles
+- Hipótesis: el botón fijo con cantidad y unidad aumenta add_to_cart por vista de ficha.
+- Indicador: add_to_cart ÷ view_item en móvil.
+- Riesgo: que tape contenido; tiene que respetar el área segura y no superponerse con WhatsApp.
+- Decisión: mantener si sube ≥ 10% sin aumento de error_formulario.
+
+EXP-02 — Primer pantallazo de la home con foto de producto estrella vs. foto de planta
+- Indicador: clics en "Ver catálogo" ÷ sesiones de la home.
+
+EXP-03 — Alternativa con poco tráfico (menos de 1.000 sesiones por mes en la plantilla)
+- Comparación antes/después de 4 semanas por plantilla, con el mismo período del año anterior si existe, en lugar de A/B.
+
+PENDIENTES DE ACCESO
+| ID | Qué hacer | Dónde está la instrucción |
+|---|---|---|
+| GSC-01 | Exportación de Search Console | Sección 5, Google Search Console |
+| GBP-01 | Revisión del perfil | Sección 5, Perfil de Empresa de Google |
+| ADS-01 | Si existen campañas: informe de términos de búsqueda, ubicaciones, dispositivos y conversiones de 90 días antes de cargar las campañas A y B. Un anuncio no observado no prueba que una campaña esté inactiva | — |
+| AI-01 | Protocolo mensual | Sección 5, GEO / AEO |
+| PERF-01 | Medición de rendimiento | Sección 5, Rendimiento |
+
+======================================================================
+6. DECISIONES PENDIENTES DEL DUEÑO
+======================================================================
+
+| ID | Decisión | Mientras no se defina |
+|---|---|---|
+| DEC-01 | Paleta: mantener verde, dorado y crema (recomendado) o pasar a azul marino y naranja | Verde y dorado |
+| DEC-02 | Acumulación de promociones (ver PRC-01) | Comportamiento actual con aviso |
+| DEC-03 | Contenido real de cada unidad de venta (UV-01) | Productos con aviso "Consultá la presentación" |
+| DEC-04 | Documentos de las bolsas de óbito (CL-01) | Afirmaciones retiradas |
+| DEC-05 | Lista de partidos de GBA con reparto, días de reparto por zona, horario de atención | Textos [VALIDAR] sin publicar |
+| DEC-06 | Confirmación de las frases de CLM-01 | Frases retiradas |
+| DEC-07 | Compatibilidades por modelo (CMP-01) | Bloque "mandanos una foto" |
+
+Antes de cerrar, cruzá cada ID de este documento con el registro final. Cada uno termina en "hecho", en "pendiente de dato" con el dato que falta, o en "pendiente de decisión" con la decisión que falta.
+
+FIN DEL PROMPT DE IMPLEMENTACIÓN
